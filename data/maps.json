@@ -1,0 +1,14 @@
+{
+  "town": {
+    "id": "town",
+    "name": "Peaceful Town",
+    "width": 2560, "height": 1440,
+    "tile_size": 40
+  },
+  "online_field": {
+    "id": "online_field",
+    "name": "Online Battle Field",
+    "width": 3840, "height": 2160,
+    "tile_size": 40
+  }
+}

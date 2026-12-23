@@ -1,0 +1,62 @@
+[
+  {
+    "id": "basic",
+    "name": "Basic Attack",
+    "type": "physical",
+    "multiplier": 1.0,
+    "base_cast_ms": 0,
+    "price": 0,
+    "desc": "กายภาพ x1.0",
+    "sound": "vfx_sound/basic_attack.ogg"
+  },
+  {
+    "id": "fire_strike",
+    "name": "Fire Strike",
+    "type": "magic",
+    "multiplier": 1.6,
+    "base_cast_ms": 700,
+    "price": 100,
+    "desc": "ไฟ x1.6",
+    "sound": "vfx_sound/fire_strike.ogg"
+  },
+  {
+    "id": "water_ball",
+    "name": "Water Ball",
+    "type": "magic",
+    "multiplier": 1.8,
+    "base_cast_ms": 1000,
+    "price": 120,
+    "desc": "น้ำ x1.8",
+    "sound": "vfx_sound/water_ball.ogg"
+  },
+  {
+    "id": "thunder_shock",
+    "name": "Thunder Shock",
+    "type": "magic",
+    "multiplier": 2.1,
+    "base_cast_ms": 1200,
+    "price": 150,
+    "desc": "สายฟ้า x2.1",
+    "sound": "vfx_sound/thunder_shock.ogg"
+  },
+  {
+    "id": "heal",
+    "name": "Heal",
+    "type": "heal",
+    "multiplier": 2.5,
+    "base_cast_ms": 800,
+    "price": 120,
+    "desc": "ฟื้นฟู HP",
+    "sound": "vfx_sound/heal.ogg"
+  },
+  {
+    "id": "area_heal",
+    "name": "Area Heal",
+    "type": "area_heal",
+    "multiplier": 2.0,
+    "base_cast_ms": 1300,
+    "price": 180,
+    "desc": "ฟื้นฟูวงกว้าง",
+    "sound": "vfx_sound/area_heal.ogg"
+  }
+]

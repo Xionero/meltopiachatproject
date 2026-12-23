@@ -1,0 +1,11 @@
+[
+  { "id": "bamboo_sword", "type": "sword", "name": "Bamboo Sword", "price": 0, "atk": 5, "magic": 0, "cast": 0, "speed": 0 },
+  { "id": "iron_sword", "type": "sword", "name": "Iron Sword", "price": 120, "atk": 12, "magic": 0, "cast": 0, "speed": 0 },
+  { "id": "seal_sword", "type": "sword", "name": "Seal Sword", "price": 250, "atk": 22, "magic": 0, "cast": 0, "speed": 4 },
+  { "id": "basic_staff", "type": "wand", "name": "Basic Staff", "price": 0, "atk": 0, "magic": 5, "cast": 0, "speed": 0 },
+  { "id": "crimson_staff", "type": "wand", "name": "Crimson Staff", "price": 120, "atk": 0, "magic": 12, "cast": 10, "speed": 0 },
+  { "id": "emerald_staff", "type": "wand", "name": "Emerald Staff", "price": 250, "atk": 0, "magic": 22, "cast": 20, "speed": 0 },
+  { "id": "wood_bow", "type": "bow", "name": "Wood Bow", "price": 0, "atk": 6, "magic": 0, "cast": 0, "speed": 6 },
+  { "id": "hunter_bow", "type": "bow", "name": "Hunter Bow", "price": 130, "atk": 14, "magic": 0, "cast": 0, "speed": 12 },
+  { "id": "star_bow", "type": "bow", "name": "Star Bow", "price": 260, "atk": 25, "magic": 6, "cast": 0, "speed": 18 }
+]

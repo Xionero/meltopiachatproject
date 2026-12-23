@@ -1,0 +1,213 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+type MapData struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Width     int      `json:"width"`
+	Height    int      `json:"height"`
+	TileSize  int      `json:"tile_size"`
+	Collision []string `json:"collision"` // ช่องละ 10px, '1' = ชน
+}
+
+type MonsterDef struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	MaxHP int    `json:"max_hp"`
+	ATK   int    `json:"atk"`
+	DEF   int    `json:"def"`
+	MDEF  int    `json:"mdef"`
+	Speed int    `json:"speed"`
+	Size  int    `json:"size"`
+	Exp   int    `json:"exp"`
+}
+
+type Skill struct {
+	ID         string  `json:"id"`
+	Name       string  `json:"name"`
+	Type       string  `json:"type"` // "physical", "magic", "heal", "area_heal"
+	Multiplier float64 `json:"multiplier"`
+	BaseCastMs int     `json:"base_cast_ms"`
+	Price      int     `json:"price"`
+	Desc       string  `json:"desc"`
+	Sound      string  `json:"sound"`
+}
+
+type ItemDef struct {
+	ID    string `json:"id"`
+	Slot  string `json:"slot"` // "hair" หรือ "clothes"
+	Name  string `json:"name"`
+	Price int    `json:"price"`
+}
+
+type WeaponDef struct {
+	ID    string `json:"id"`
+	Type  string `json:"type"` // "sword" หรือ "wand"
+	Name  string `json:"name"`
+	Price int    `json:"price"`
+	ATK   int    `json:"atk"`
+	Magic int    `json:"magic"`
+	Cast  int    `json:"cast"`
+	Speed int    `json:"speed"`
+}
+
+const dataDir = "data"
+
+var (
+	maps       = make(map[string]*MapData)
+	monsters   = make([]MonsterDef, 0)
+	items      = make([]ItemDef, 0)
+	itemsMap   = make(map[string]ItemDef)
+	skills     = make([]Skill, 0)
+	skillsMap  = make(map[string]Skill)
+	weapons    = make([]WeaponDef, 0)
+	weaponsMap = make(map[string]WeaponDef)
+)
+
+func readJSONFile(filename string, target interface{}) {
+	path := filepath.Join(dataDir, filename)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatalf("❌ ไม่พบไฟล์ %s: %v", path, err)
+	}
+	if err := json.Unmarshal(raw, target); err != nil {
+		log.Fatalf("❌ ไฟล์ %s รูปแบบ JSON ไม่ถูกต้อง: %v", path, err)
+	}
+}
+
+func loadAllData() {
+	readJSONFile("items.json", &items)
+	itemsMap = make(map[string]ItemDef, len(items))
+	for _, it := range items {
+		itemsMap[it.ID] = it
+	}
+
+	readJSONFile("weapons.json", &weapons)
+	weaponsMap = make(map[string]WeaponDef, len(weapons))
+	for _, w := range weapons {
+		weaponsMap[w.ID] = w
+	}
+
+	readJSONFile("maps.json", &maps)
+	for id, m := range maps {
+		raw, err := os.ReadFile(filepath.Join(dataDir, "collision", id+".txt"))
+		if err != nil {
+			log.Fatalf("❌ ไม่พบ collision ของแมพ %s: %v", id, err)
+		}
+		m.Collision = strings.Fields(string(raw))
+	}
+	readJSONFile("monsters.json", &monsters)
+
+	readJSONFile("skills.json", &skills)
+	skillsMap = make(map[string]Skill, len(skills))
+	for _, sk := range skills {
+		skillsMap[sk.ID] = sk
+	}
+
+	log.Printf("📦 โหลดจาก %s/: ชุด %d | อาวุธ %d | แมพ %d | มอน %d | สกิล %d\n",
+		dataDir, len(items), len(weapons), len(maps), len(monsters), len(skills))
+}
+
+func GetMap(id string) (*MapData, bool) {
+	m, ok := maps[id]
+	return m, ok
+}
+
+func DefaultMapID() string {
+	if _, ok := maps["town"]; ok {
+		return "town"
+	}
+	for id := range maps {
+		return id
+	}
+	return ""
+}
+
+func GetMonsters() []MonsterDef { return monsters }
+func GetItems() []ItemDef       { return items }
+func GetItem(id string) (ItemDef, bool) {
+	it, ok := itemsMap[id]
+	return it, ok
+}
+func GetWeapons() []WeaponDef { return weapons }
+func GetWeapon(id string) (WeaponDef, bool) {
+	w, ok := weaponsMap[id]
+	return w, ok
+}
+func GetSkills() []Skill { return skills }
+func GetSkill(id string) (Skill, bool) {
+	sk, ok := skillsMap[id]
+	return sk, ok
+}
+
+func DefaultUnlockedIDs() []string {
+	out := make([]string, 0)
+	for _, it := range items {
+		if it.Price <= 0 {
+			out = append(out, it.ID)
+		}
+	}
+	return out
+}
+
+func DefaultEquipped() Equipped {
+	eq := Equipped{EyeStyle: "normal"}
+	for _, it := range items {
+		if it.Price <= 0 {
+			if it.Slot == "hair" && eq.Hair == "" {
+				eq.Hair = it.ID
+			} else if it.Slot == "clothes" && eq.Clothes == "" {
+				eq.Clothes = it.ID
+			}
+		}
+	}
+	return eq
+}
+
+func DefaultUnlockedWeaponIDs() []string {
+	out := make([]string, 0)
+	for _, w := range weapons {
+		if w.Price <= 0 {
+			out = append(out, w.ID)
+		}
+	}
+	return out
+}
+
+func DefaultUnlockedSkillIDs() []string {
+	out := make([]string, 0)
+	for _, sk := range skills {
+		if sk.Price <= 0 {
+			out = append(out, sk.ID)
+		}
+	}
+	return out
+}
+
+func DefaultEquippedSkills() []string {
+	first := ""
+	for _, sk := range skills {
+		if sk.Price <= 0 {
+			first = sk.ID
+			break
+		}
+	}
+	return []string{first, "", ""}
+}
+
+func Clamp(v, min, max float64) float64 {
+	if v < min {
+		return min
+	}
+	if v > max {
+		return max
+	}
+	return v
+}
