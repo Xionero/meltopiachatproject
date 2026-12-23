@@ -34,6 +34,7 @@ func main() {
 
 	loadAllData()
 	loadUsers()
+	initSheets()
 	go runGame()
 
 	port := os.Getenv("PORT")
@@ -88,5 +89,6 @@ func main() {
 		log.Println("💾 บันทึก RAM -> users.json ก่อนปิดเซิร์ฟเวอร์เรียบร้อย")
 	}
 	usersMu.Unlock()
+	syncSheets()
 	log.Println("ปิดเซิร์ฟเวอร์เรียบร้อย")
 }
