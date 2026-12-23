@@ -3,20 +3,11 @@ package main
 import (
 	"crypto/rand"
 	"encoding/json"
-	"fmt"
 	"math/big"
 	"net/http"
 	"strings"
 	"time"
 )
-
-func generatePin() string {
-	n, err := rand.Int(rand.Reader, big.NewInt(9000))
-	if err != nil {
-		return "1234"
-	}
-	return fmt.Sprintf("%04d", n.Int64()+1000)
-}
 
 func generateToken() string {
 	const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -44,7 +35,9 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Handle string `json:"handle"`
+		Handle     string `json:"handle"`
+		Pin        string `json:"pin"`
+		PinConfirm string `json:"pin_confirm"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "รูปแบบข้อมูลไม่ถูกต้อง"})
@@ -53,6 +46,14 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	rawHandle := strings.TrimSpace(req.Handle)
 	if !handleRegex.MatchString(rawHandle) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "กรุณาใส่ @handle ที่ขึ้นต้นด้วย @ และยาว 3-30 ตัว"})
+		return
+	}
+	if !pinRegex.MatchString(req.Pin) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "PIN ต้องเป็นตัวเลข 4 หลัก"})
+		return
+	}
+	if req.Pin != req.PinConfirm {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "PIN ทั้งสองครั้งไม่ตรงกัน"})
 		return
 	}
 	key := strings.ToLower(rawHandle)
@@ -65,7 +66,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	u := &User{
-		Handle: rawHandle, Pin: generatePin(), Level: 1, Exp: 0, WeaponATK: 0, Stats: defaultStats(),
+		Handle: rawHandle, Pin: req.Pin, Level: 1, Exp: 0, WeaponATK: 0, Stats: defaultStats(),
 		Cash: starterCash, Unlocked: DefaultUnlockedIDs(), Equipped: DefaultEquipped(),
 		UnlockedWeapons: DefaultUnlockedWeaponIDs(), UnlockedSkills: DefaultUnlockedSkillIDs(),
 		EquippedSkills: DefaultEquippedSkills(), MapID: DefaultMapID(), X: 1238, Y: 780, Dir: "south",
@@ -73,7 +74,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	users[key] = u
 	markUsersDirtyLocked()
-	writeJSON(w, http.StatusCreated, map[string]interface{}{"handle": u.Handle, "pin": u.Pin, "cash": u.Cash})
+	writeJSON(w, http.StatusCreated, map[string]interface{}{"handle": u.Handle, "cash": u.Cash})
 }
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {

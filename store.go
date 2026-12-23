@@ -16,6 +16,7 @@ var (
 	usersDirty      bool
 	saveImmediately bool
 	handleRegex     = regexp.MustCompile(`^@[a-zA-Z0-9._-]{3,30}$`)
+	pinRegex        = regexp.MustCompile(`^[0-9]{4}$`)
 )
 
 func loadUsers() {

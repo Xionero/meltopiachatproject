@@ -45,7 +45,6 @@ func main() {
 	http.HandleFunc("/api/register", withCORS(handleRegister))
 	http.HandleFunc("/api/login", withCORS(handleLogin))
 	http.HandleFunc("/api/logout", withCORS(handleLogout))
-	http.HandleFunc("/api/sync_progress", withCORS(handleSyncProgress))
 	http.HandleFunc("/api/map", withCORS(handleMapAPI))
 	http.HandleFunc("/api/monsters", withCORS(handleMonstersAPI))
 	http.HandleFunc("/api/skills", withCORS(handleSkillsAPI))

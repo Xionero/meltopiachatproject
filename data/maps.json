@@ -1,14 +1,117 @@
 {
   "town": {
     "id": "town",
-    "name": "Peaceful Town",
-    "width": 2560, "height": 1440,
-    "tile_size": 40
+    "name": "เมือง",
+    "width": 2560,
+    "height": 1440,
+    "tile_size": 40,
+    "theme": "town",
+    "safe": true,
+    "spawn_x": 1238,
+    "spawn_y": 780,
+    "monsters": [],
+    "mob_count": 0,
+    "warps": [
+      {
+        "x": 2490,
+        "y": 720,
+        "r": 50,
+        "to": "online_field",
+        "tx": 220,
+        "ty": 1004
+      }
+    ]
   },
   "online_field": {
     "id": "online_field",
-    "name": "Online Battle Field",
-    "width": 3840, "height": 2160,
-    "tile_size": 40
+    "name": "ทุ่งหญ้า",
+    "width": 3840,
+    "height": 2160,
+    "tile_size": 40,
+    "theme": "grass",
+    "safe": false,
+    "spawn_x": 220,
+    "spawn_y": 1004,
+    "monsters": [
+      "slime",
+      "slime_green"
+    ],
+    "mob_count": 18,
+    "warps": [
+      {
+        "x": 100,
+        "y": 1080,
+        "r": 50,
+        "to": "town",
+        "tx": 2300,
+        "ty": 644
+      },
+      {
+        "x": 3740,
+        "y": 1080,
+        "r": 50,
+        "to": "forest",
+        "tx": 220,
+        "ty": 824
+      }
+    ]
+  },
+  "forest": {
+    "id": "forest",
+    "name": "ป่า",
+    "width": 3200,
+    "height": 1800,
+    "tile_size": 40,
+    "theme": "forest",
+    "safe": false,
+    "spawn_x": 220,
+    "spawn_y": 824,
+    "monsters": [
+      "slime_green"
+    ],
+    "mob_count": 16,
+    "warps": [
+      {
+        "x": 100,
+        "y": 900,
+        "r": 50,
+        "to": "online_field",
+        "tx": 3540,
+        "ty": 1004
+      },
+      {
+        "x": 3100,
+        "y": 900,
+        "r": 50,
+        "to": "volcano",
+        "tx": 220,
+        "ty": 824
+      }
+    ]
+  },
+  "volcano": {
+    "id": "volcano",
+    "name": "ภูเขาไฟ",
+    "width": 3200,
+    "height": 1800,
+    "tile_size": 40,
+    "theme": "volcano",
+    "safe": false,
+    "spawn_x": 220,
+    "spawn_y": 824,
+    "monsters": [
+      "slime_lava"
+    ],
+    "mob_count": 18,
+    "warps": [
+      {
+        "x": 100,
+        "y": 900,
+        "r": 50,
+        "to": "forest",
+        "tx": 2900,
+        "ty": 824
+      }
+    ]
   }
 }

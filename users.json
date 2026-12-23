@@ -2,8 +2,8 @@
   "@meltopia": {
     "handle": "@meltopia",
     "pin": "1481",
-    "level": 14,
-    "exp": 290,
+    "level": 18,
+    "exp": 808,
     "weapon_atk": 0,
     "stats": {
       "atk": 10,
@@ -13,7 +13,7 @@
       "speed": 100,
       "cast": 100
     },
-    "cash": 30891,
+    "cash": 33224,
     "unlocked": [
       "crew_cut",
       "hime_cut",
@@ -43,11 +43,11 @@
       "anime_hero"
     ],
     "equipped": {
-      "hair": "crew_cut",
+      "hair": "twin_tails",
       "hair_color": "#ffffff",
-      "clothes": "school_m",
-      "weapon": "emerald_staff",
-      "eye_style": "normal",
+      "clothes": "magic_cape",
+      "weapon": "seal_sword",
+      "eye_style": "star",
       "eye_color": ""
     },
     "unlocked_weapons": [
@@ -70,12 +70,12 @@
     ],
     "equipped_skills": [
       "basic",
-      "water_ball",
+      "thunder_shock",
       "fire_strike"
     ],
     "map_id": "town",
-    "x": 1070,
-    "y": 844,
+    "x": 1287,
+    "y": 414,
     "dir": "east",
     "created_at": "2026-12-19T01:44:23+07:00"
   },

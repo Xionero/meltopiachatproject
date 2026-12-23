@@ -11,18 +11,18 @@
     "exp": 12
   },
   {
-    "id": "siime2",
-    "name": "Jelly Cube",
-    "max_hp": 70,
-    "atk": 14,
-    "def": 8,
-    "mdef": 2,
+    "id": "slime_green",
+    "name": "Green Slime",
+    "max_hp": 55,
+    "atk": 11,
+    "def": 3,
+    "mdef": 5,
     "speed": 80,
     "size": 72,
     "exp": 22
   },
   {
-    "id": "siime3",
+    "id": "slime_lava",
     "name": "Magma Cube",
     "max_hp": 60,
     "atk": 12,

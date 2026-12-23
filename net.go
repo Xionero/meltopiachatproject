@@ -32,8 +32,9 @@ func (c *Client) sendBinary(b []byte) error {
 
 // มอน 18 ตัว + ข้อมูลผู้เล่น = ประมาณ 340 byte
 func encodeState(c *Client, u *User) []byte {
-	b := []byte{pktState, byte(len(mobs))}
-	for _, m := range mobs {
+	list := mobsOn(c.state.MapID)
+	b := []byte{pktState, byte(len(list))}
+	for _, m := range list {
 		kind := slices.IndexFunc(monsters, func(d MonsterDef) bool { return d.ID == m.ID })
 		state := byte(0)
 		switch m.State {
@@ -88,12 +89,20 @@ func handleMove(c *Client, b []byte) {
 	c.state.IsMoving = b[5]&0x80 != 0
 	c.state.Aim = b[6]
 	s := c.state
+	var warp *Warp
+	if ok {
+		warp = warpAt(s)
+	}
+	if warp != nil {
+		changeMap(c, *warp) // ปลดล็อกข้างใน
+		return
+	}
 	gameMu.Unlock()
 	if !ok {
 		_ = c.sendBinary(encodePos(pktPos, 0, s))
 	}
 	peer := encodePos(pktPeer, s.PID, s)
-	for _, o := range fieldClients() {
+	for _, o := range mapClients(s.MapID) {
 		if o != c {
 			_ = o.sendBinary(peer)
 		}

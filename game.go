@@ -1,21 +1,18 @@
 package main
 
-// การต่อสู้ทั้งหมดตัดสินที่เซิร์ฟเวอร์ (เฉพาะแมพ online_field)
+// การต่อสู้และการย้ายแมพตัดสินที่เซิร์ฟเวอร์
 import (
 	"math"
 	"math/rand"
+	"slices"
 	"sync"
 	"time"
 )
 
-const (
-	fieldID  = "online_field"
-	drawSize = 84.0
-	spawnX   = 1878.0
-	spawnY   = 1080.0
-)
+const drawSize = 84.0
 
 type Monster struct {
+	Map    string  `json:"-"`
 	UID    int     `json:"uid"`
 	ID     string  `json:"id"`
 	HP     int     `json:"hp"`
@@ -53,8 +50,23 @@ var (
 	gameMu   sync.Mutex // ล็อกก่อน usersMu เสมอ
 	mobs     []*Monster
 	nextUID  = 1
-	respawns []float64
+	respawns []respawn
 )
+
+type respawn struct {
+	t     float64
+	mapID string
+}
+
+func mobsOn(mapID string) []*Monster {
+	out := []*Monster{}
+	for _, m := range mobs {
+		if m.Map == mapID {
+			out = append(out, m)
+		}
+	}
+	return out
+}
 
 func CanStand(mapID string, x, y float64) bool {
 	m, ok := GetMap(mapID)
@@ -70,8 +82,8 @@ func CanStand(mapID string, x, y float64) bool {
 	return true
 }
 
-func solidAt(x, y float64) bool {
-	m, _ := GetMap(fieldID)
+func solidAt(mapID string, x, y float64) bool {
+	m, _ := GetMap(mapID)
 	col, row := int(x)/10, int(y)/10
 	return x < 0 || y < 0 || row >= len(m.Collision) || col >= len(m.Collision[row]) || m.Collision[row][col] == '1'
 }
@@ -96,7 +108,7 @@ func applyMove(c *Client, x, y float64) bool {
 	c.f.budget = math.Min(250, c.f.budget+now.Sub(c.f.lastMove).Seconds()*speed*1.25)
 	c.f.lastMove = now
 	d := math.Hypot(x-c.state.X, y-c.state.Y)
-	if d > c.f.budget+4 || !CanStand(fieldID, x, y) {
+	if d > c.f.budget+4 || !CanStand(c.state.MapID, x, y) {
 		return false
 	}
 	c.f.budget = math.Max(0, c.f.budget-d)
@@ -135,9 +147,9 @@ func center(m *Monster) (float64, float64) {
 	return m.X + float64(m.def.Size)/2, m.Y + float64(m.def.Size)/2
 }
 
-func within(x, y, r float64) []*Monster {
+func within(mapID string, x, y, r float64) []*Monster {
 	out := []*Monster{}
-	for _, m := range mobs {
+	for _, m := range mobsOn(mapID) {
 		if mx, my := center(m); math.Hypot(mx-x, my-y) <= r+float64(m.def.Size)*0.4 {
 			out = append(out, m)
 		}
@@ -147,7 +159,7 @@ func within(x, y, r float64) []*Monster {
 
 // อยู่ในจอของผู้เล่นไหม (จอ 1280x720, กล้องหยุดที่ขอบแมพเหมือนฝั่งเกม)
 func onScreen(c *Client, x, y float64) bool {
-	m, _ := GetMap(fieldID)
+	m, _ := GetMap(c.state.MapID)
 	left := Clamp(c.state.X+drawSize/2-640, 0, float64(m.Width-1280))
 	top := Clamp(c.state.Y+drawSize/2-360, 0, float64(m.Height-720))
 	return x >= left && x <= left+1280 && y >= top && y <= top+720
@@ -166,6 +178,7 @@ func visible(c *Client, list []*Monster) []*Monster {
 // กระสุนวิ่งตามเวลาจริง เลือดลดเมื่อวิ่งไปถึงตัวมอน
 type Shot struct {
 	owner              *Client
+	mapID              string
 	x, y, a, speed     float64
 	radius, life, aoe  float64
 	mult, crit, slow   float64
@@ -180,13 +193,14 @@ func shoot(sh Shot) {
 	sh.x = sh.owner.state.X + drawSize/2 + math.Cos(sh.a)*40
 	sh.y = sh.owner.state.Y + drawSize*0.56 + math.Sin(sh.a)*40
 	sh.done = map[int]bool{}
+	sh.mapID = sh.owner.state.MapID
 	shots = append(shots, &sh)
 }
 
 // หมุนเข้าหามอนใกล้สุดในระยะ 220 (ไม้เท้า / fire ลูกกลาง)
 func (sh *Shot) steer(dt float64) {
 	best, target := 220.0, sh.a
-	for _, m := range mobs {
+	for _, m := range mobsOn(sh.mapID) {
 		mx, my := center(m)
 		if d := math.Hypot(mx-sh.x, my-sh.y); d < best && !sh.done[m.UID] {
 			best, target = d, math.Atan2(my-sh.y, mx-sh.x)
@@ -206,7 +220,7 @@ func (sh *Shot) step(dt float64, hits *[]Hit) bool {
 	if sh.life <= 0 || !onScreen(sh.owner, sh.x, sh.y) {
 		return false
 	}
-	for _, m := range mobs {
+	for _, m := range mobsOn(sh.mapID) {
 		mx, my := center(m)
 		if m.HP <= 0 || sh.done[m.UID] || math.Hypot(mx-sh.x, my-sh.y) > sh.radius+float64(m.def.Size)*0.44 {
 			continue
@@ -214,7 +228,7 @@ func (sh *Shot) step(dt float64, hits *[]Hit) bool {
 		sh.done[m.UID] = true
 		list := []*Monster{m}
 		if sh.aoe > 48 {
-			list = within(sh.x, sh.y, sh.aoe)
+			list = within(sh.mapID, sh.x, sh.y, sh.aoe)
 		}
 		for _, t := range list {
 			if t.HP <= 0 {
@@ -238,7 +252,7 @@ func stepShots(dt float64, list []*Client) map[*Client][]Hit {
 	out := map[*Client][]Hit{}
 	alive := shots[:0]
 	for _, sh := range shots {
-		if !online[sh.owner] {
+		if !online[sh.owner] || sh.owner.state.MapID != sh.mapID {
 			continue
 		}
 		keep := true
@@ -314,7 +328,7 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 		default:
 			c.f.cd[skillID] = 0.12
 			front := []*Monster{}
-			for _, m := range within(px, py, 100) {
+			for _, m := range within(c.state.MapID, px, py, 100) {
 				mx, my := center(m)
 				diff := math.Remainder(math.Atan2(my-py, mx-px)-angle, 2*math.Pi)
 				if math.Abs(diff) <= 1.4 || math.Hypot(mx-px, my-py) < 44 {
@@ -340,7 +354,7 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 			if !onScreen(c, tx, ty) {
 				return nil
 			}
-			add(visible(c, within(tx, ty, 92)), st.Magic, sk.Multiplier, 0.25, true)
+			add(visible(c, within(c.state.MapID, tx, ty, 92)), st.Magic, sk.Multiplier, 0.25, true)
 			return hits
 		}
 		sh := Shot{owner: c, a: angle, speed: 520, radius: 16, life: 3, aoe: 50, mult: sk.Multiplier, crit: 0.12, power: st.Magic, magic: true, aim: true}
@@ -364,16 +378,26 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 	return hits
 }
 
-func spawnMob() {
-	m, _ := GetMap(fieldID)
-	defs := GetMonsters()
+func spawnMob(mapID string) {
+	m, _ := GetMap(mapID)
+	defs := []MonsterDef{}
+	for _, d := range GetMonsters() {
+		if slices.Contains(m.Monsters, d.ID) {
+			defs = append(defs, d)
+		}
+	}
 	for i := 0; i < 30 && len(defs) > 0; i++ {
 		d := defs[rand.Intn(len(defs))]
 		x, y := 100+rand.Float64()*float64(m.Width-220), 120+rand.Float64()*float64(m.Height-240)
-		if solidAt(x+float64(d.Size)/2, y+float64(d.Size)-10) || math.Hypot(x-spawnX, y-spawnY) < 250 {
+		// ห้ามเกิดใกล้จุดวาปและจุดเกิด
+		near := math.Hypot(x-m.SpawnX, y-m.SpawnY) < 350
+		for _, w := range m.Warps {
+			near = near || math.Hypot(x-w.X, y-w.Y) < 350
+		}
+		if near || solidAt(mapID, x+float64(d.Size)/2, y+float64(d.Size)-10) {
 			continue
 		}
-		mobs = append(mobs, &Monster{UID: nextUID, ID: d.ID, HP: d.MaxHP, X: x, Y: y, State: "wander", def: d})
+		mobs = append(mobs, &Monster{Map: mapID, UID: nextUID, ID: d.ID, HP: d.MaxHP, X: x, Y: y, State: "wander", def: d})
 		nextUID++
 		return
 	}
@@ -387,7 +411,7 @@ func reap(killer *Client) {
 			alive = append(alive, m)
 			continue
 		}
-		respawns = append(respawns, 3.8+rand.Float64()*2.2)
+		respawns = append(respawns, respawn{3.8 + rand.Float64()*2.2, m.Map})
 		usersMu.Lock()
 		u := users[killer.handle]
 		u.Exp += m.def.Exp
@@ -407,16 +431,17 @@ func reap(killer *Client) {
 func moveMob(m *Monster, dt float64) {
 	nx, ny := m.X+m.VX*dt, m.Y+m.VY*dt
 	s := float64(m.def.Size)
-	if !solidAt(nx+s/2, ny+s-10) {
+	if !solidAt(m.Map, nx+s/2, ny+s-10) {
 		m.X, m.Y = nx, ny
 	}
 }
 
 func tick(dt float64, list []*Client) {
 	for i := len(respawns) - 1; i >= 0; i-- {
-		if respawns[i] -= dt; respawns[i] <= 0 {
+		if respawns[i].t -= dt; respawns[i].t <= 0 {
+			mapID := respawns[i].mapID
 			respawns = append(respawns[:i], respawns[i+1:]...)
-			spawnMob()
+			spawnMob(mapID)
 		}
 	}
 	for _, c := range list {
@@ -438,6 +463,9 @@ func tick(dt float64, list []*Client) {
 		best := 280.0
 		s := float64(m.def.Size)
 		for _, c := range list {
+			if c.state.MapID != m.Map {
+				continue
+			}
 			x, y := c.state.X+drawSize/2-(m.X+s/2), c.state.Y+drawSize*0.6-(m.Y+s*0.6)
 			if d := math.Hypot(x, y); d < best {
 				target, dx, dy, best = c, x, y, d
@@ -448,7 +476,7 @@ func tick(dt float64, list []*Client) {
 			m.VX, m.VY = 0, 0
 			if m.Timer -= dt; m.Timer <= 0 {
 				for _, c := range list {
-					if c.f.invuln <= 0 && math.Hypot(c.state.X+drawSize/2-m.WX, c.state.Y+drawSize*0.6-m.WY) <= 64 {
+					if c.state.MapID == m.Map && c.f.invuln <= 0 && math.Hypot(c.state.X+drawSize/2-m.WX, c.state.Y+drawSize*0.6-m.WY) <= 64 {
 						st, _ := userStats(c.handle)
 						dmg := max(1, m.def.ATK-st.DEF)
 						c.f.HP -= dmg
@@ -482,7 +510,7 @@ func tick(dt float64, list []*Client) {
 	}
 }
 
-func fieldClients() []*Client {
+func allClients() []*Client {
 	clientsMu.RLock()
 	defer clientsMu.RUnlock()
 	list := []*Client{}
@@ -494,12 +522,14 @@ func fieldClients() []*Client {
 
 func runGame() {
 	frame := 0
-	for i := 0; i < 18; i++ {
-		spawnMob()
+	for id, m := range maps {
+		for i := 0; i < m.MobCount; i++ {
+			spawnMob(id)
+		}
 	}
 	for range time.Tick(50 * time.Millisecond) {
 		gameMu.Lock()
-		list := fieldClients()
+		list := allClients()
 		if len(list) > 0 {
 			tick(0.05, list)
 		}

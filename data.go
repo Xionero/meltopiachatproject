@@ -8,7 +8,23 @@ import (
 	"strings"
 )
 
+type Warp struct {
+	X  float64 `json:"x"`
+	Y  float64 `json:"y"`
+	R  float64 `json:"r"`
+	To string  `json:"to"`
+	TX float64 `json:"tx"`
+	TY float64 `json:"ty"`
+}
+
 type MapData struct {
+	Theme     string   `json:"theme"`
+	Safe      bool     `json:"safe"`
+	SpawnX    float64  `json:"spawn_x"`
+	SpawnY    float64  `json:"spawn_y"`
+	Monsters  []string `json:"monsters"`
+	MobCount  int      `json:"mob_count"`
+	Warps     []Warp   `json:"warps"`
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
 	Width     int      `json:"width"`
@@ -98,10 +114,13 @@ func loadAllData() {
 	readJSONFile("maps.json", &maps)
 	for id, m := range maps {
 		raw, err := os.ReadFile(filepath.Join(dataDir, "collision", id+".txt"))
-		if err != nil {
-			log.Fatalf("❌ ไม่พบ collision ของแมพ %s: %v", id, err)
+		if err == nil {
+			m.Collision = strings.Fields(string(raw))
+		} else { // ไม่มีไฟล์ = เดินได้ทั้งแมพ
+			for i := 0; i < m.Height/10; i++ {
+				m.Collision = append(m.Collision, strings.Repeat("0", m.Width/10))
+			}
 		}
-		m.Collision = strings.Fields(string(raw))
 	}
 	readJSONFile("monsters.json", &monsters)
 

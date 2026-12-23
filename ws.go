@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"github.com/gorilla/websocket"
 	"log"
+	"math"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -71,6 +73,78 @@ func broadcast(msg WSMessage, excludeHandle string) {
 	}
 }
 
+// เฉพาะผู้เล่นที่อยู่แมพเดียวกัน
+func mapClients(mapID string) []*Client {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	list := []*Client{}
+	for _, c := range clients {
+		if c.state.MapID == mapID {
+			list = append(list, c)
+		}
+	}
+	return list
+}
+
+func warpAt(s PlayerState) *Warp {
+	m, ok := GetMap(s.MapID)
+	if !ok {
+		return nil
+	}
+	for i, w := range m.Warps {
+		if math.Hypot(s.X+drawSize/2-w.X, s.Y+drawSize-8-w.Y) <= w.R {
+			return &m.Warps[i]
+		}
+	}
+	return nil
+}
+
+func savePosition(s PlayerState) {
+	usersMu.Lock()
+	defer usersMu.Unlock()
+	if u, ok := users[strings.ToLower(s.Handle)]; ok {
+		u.MapID, u.X, u.Y, u.Dir = s.MapID, math.Round(s.X), math.Round(s.Y), s.Dir
+		markUsersDirtyLocked()
+	}
+}
+
+func sendToMap(mapID string, except *Client, msg any) {
+	for _, o := range mapClients(mapID) {
+		if o != except {
+			_ = o.sendJSON(msg)
+		}
+	}
+}
+
+// ส่งข้อมูลแมพ + ผู้เล่นในแมพให้ตัวเอง แล้วแจ้งคนอื่น
+func announceEnter(c *Client, s PlayerState) {
+	m, _ := GetMap(s.MapID)
+	_ = c.sendJSON(map[string]any{"type": "map", "map": m, "x": s.X, "y": s.Y, "dir": s.Dir})
+	snapshot := []PlayerState{}
+	for _, o := range mapClients(s.MapID) {
+		snapshot = append(snapshot, o.state)
+	}
+	_ = c.sendJSON(WSMessage{Type: "snapshot", Players: snapshot})
+	sendToMap(s.MapID, c, WSMessage{Type: "join", Player: &s})
+}
+
+// ต้องถือ gameMu อยู่ตอนเรียก
+func changeMap(c *Client, w Warp) {
+	old := c.state.MapID
+	clientsMu.Lock()
+	c.state.MapID, c.state.X, c.state.Y, c.state.IsMoving = w.To, w.TX, w.TY, false
+	clientsMu.Unlock()
+	c.f.budget, c.f.lastMove, c.f.invuln = 100, time.Now(), 1.5
+	if m, _ := GetMap(w.To); m.Safe {
+		c.f.HP = c.f.MaxHP
+	}
+	s := c.state
+	savePosition(s)
+	gameMu.Unlock()
+	sendToMap(old, c, WSMessage{Type: "leave", Handle: s.Handle})
+	announceEnter(c, s)
+}
+
 func handleWS(w http.ResponseWriter, r *http.Request) {
 	key, ok := lookupToken(r.URL.Query().Get("token"))
 	if !ok {
@@ -85,10 +159,17 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "User not found", http.StatusUnauthorized)
 		return
 	}
-	u.MapID = "online_field"
-	eqCopy := u.Equipped
-	startX, startY, startDir, handleCopy := spawnX, spawnY, u.Dir, u.Handle
-	level := u.Level
+	mapID := u.MapID
+	m, found := GetMap(mapID)
+	if !found {
+		mapID = DefaultMapID()
+		m, _ = GetMap(mapID)
+	}
+	startX, startY := u.X, u.Y
+	if !CanStand(mapID, startX, startY) {
+		startX, startY = m.SpawnX, m.SpawnY
+	}
+	eqCopy, startDir, handleCopy, level := u.Equipped, u.Dir, u.Handle, u.Level
 	usersMu.Unlock()
 
 	conn, err := upgrader.Upgrade(w, r, nil)
@@ -99,7 +180,7 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 
 	client := &Client{
 		handle: key, conn: conn, f: newFighter(level),
-		state: PlayerState{Handle: handleCopy, MapID: "online_field", X: startX, Y: startY, Dir: startDir, IsMoving: false, Equipped: eqCopy},
+		state: PlayerState{Handle: handleCopy, MapID: mapID, X: startX, Y: startY, Dir: startDir, IsMoving: false, Equipped: eqCopy},
 	}
 
 	clientsMu.Lock()
@@ -112,21 +193,21 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 	nextPID++
 	client.state.PID = nextPID
 	clients[key] = client
-	snapshot := make([]PlayerState, 0, len(clients))
-	for _, c := range clients {
-		snapshot = append(snapshot, c.state)
-	}
+	s := client.state
 	clientsMu.Unlock()
 
-	_ = client.sendJSON(WSMessage{Type: "snapshot", Players: snapshot})
-	broadcast(WSMessage{Type: "join", Player: &client.state}, key)
+	announceEnter(client, s)
 
 	defer func() {
+		gameMu.Lock()
+		last := client.state
 		clientsMu.Lock()
 		delete(clients, key)
 		clientsMu.Unlock()
+		savePosition(last)
+		gameMu.Unlock()
 
-		broadcast(WSMessage{Type: "leave", Handle: handleCopy}, key)
+		sendToMap(last.MapID, client, WSMessage{Type: "leave", Handle: handleCopy})
 		_ = conn.Close()
 	}()
 
@@ -148,13 +229,13 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		case "dash":
 			dash(client)
 		case "attack":
-			hits := doAttack(client, msg.Skill, msg.Angle, msg.TX, msg.TY, fieldClients())
+			hits := doAttack(client, msg.Skill, msg.Angle, msg.TX, msg.TY, mapClients(client.state.MapID))
 			reap(client)
 			gameMu.Unlock()
 			_ = client.sendJSON(map[string]any{"type": "hits", "hits": hits})
 			if hits != nil { // nil = เซิร์ฟเวอร์ไม่รับการโจมตีนี้
 				act := map[string]any{"type": "act", "pid": client.state.PID, "skill": msg.Skill, "angle": msg.Angle, "tx": msg.TX, "ty": msg.TY}
-				for _, o := range fieldClients() {
+				for _, o := range mapClients(client.state.MapID) {
 					if o != client {
 						_ = o.sendJSON(act)
 					}
