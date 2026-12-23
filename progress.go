@@ -58,7 +58,6 @@ func handleSyncProgress(w http.ResponseWriter, r *http.Request) {
 		"x":               u.X,
 		"y":               u.Y,
 	}
-	markUsersDirtyLocked()
 	usersMu.Unlock()
 
 	writeJSON(w, http.StatusOK, resp)

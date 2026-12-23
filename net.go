@@ -57,7 +57,8 @@ func encodeState(c *Client, u *User) []byte {
 		b = le.AppendUint16(b, u16(float64(v)))
 	}
 	b = le.AppendUint32(b, uint32(u.Exp))
-	return le.AppendUint32(b, uint32(u.Cash))
+	b = le.AppendUint32(b, uint32(u.Cash))
+	return le.AppendUint32(b, uint32(u.Gold))
 }
 
 func dirFlags(s PlayerState) byte {

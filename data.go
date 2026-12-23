@@ -24,13 +24,14 @@ type MapData struct {
 	SpawnY    float64  `json:"spawn_y"`
 	Monsters  []string `json:"monsters"`
 	MobCount  int      `json:"mob_count"`
+	Bosses    []string `json:"bosses"`
 	Warps     []Warp   `json:"warps"`
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
 	Width     int      `json:"width"`
 	Height    int      `json:"height"`
 	TileSize  int      `json:"tile_size"`
-	Collision []string `json:"collision"` // ช่องละ 10px, '1' = ชน
+	Collision []string `json:"collision"`
 }
 
 type MonsterDef struct {
@@ -48,30 +49,35 @@ type MonsterDef struct {
 type Skill struct {
 	ID         string  `json:"id"`
 	Name       string  `json:"name"`
-	Type       string  `json:"type"` // "physical", "magic", "heal", "area_heal"
+	Type       string  `json:"type"`
 	Multiplier float64 `json:"multiplier"`
 	BaseCastMs int     `json:"base_cast_ms"`
 	Price      int     `json:"price"`
+	Currency   string  `json:"currency,omitempty"` // "gold" หรือ "cash" (ว่าง = cash)
 	Desc       string  `json:"desc"`
 	Sound      string  `json:"sound"`
 }
 
+
 type ItemDef struct {
-	ID    string `json:"id"`
-	Slot  string `json:"slot"` // "hair" หรือ "clothes"
-	Name  string `json:"name"`
-	Price int    `json:"price"`
+	ID       string `json:"id"`
+	Slot     string `json:"slot"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Currency string `json:"currency,omitempty"`
 }
 
+
 type WeaponDef struct {
-	ID    string `json:"id"`
-	Type  string `json:"type"` // "sword" หรือ "wand"
-	Name  string `json:"name"`
-	Price int    `json:"price"`
-	ATK   int    `json:"atk"`
-	Magic int    `json:"magic"`
-	Cast  int    `json:"cast"`
-	Speed int    `json:"speed"`
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Currency string `json:"currency,omitempty"`
+	ATK      int    `json:"atk"`
+	Magic    int    `json:"magic"`
+	Cast     int    `json:"cast"`
+	Speed    int    `json:"speed"`
 }
 
 const dataDir = "data"

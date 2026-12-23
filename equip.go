@@ -130,7 +130,6 @@ func handleEquip(w http.ResponseWriter, r *http.Request) {
 	eqCopy := u.Equipped
 	eff := ComputeEffectiveStats(u)
 	handleCopy := u.Handle
-	markUsersDirtyLocked()
 	usersMu.Unlock()
 
 	clientsMu.Lock()
@@ -191,6 +190,5 @@ func handleEquipSkills(w http.ResponseWriter, r *http.Request) {
 		newSlots[2] = ""
 	}
 	u.EquippedSkills = newSlots
-	markUsersDirtyLocked()
 	writeJSON(w, http.StatusOK, map[string]interface{}{"equipped_skills": u.EquippedSkills})
 }

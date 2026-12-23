@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/gorilla/websocket"
 	"log"
 	"math"
@@ -23,6 +24,28 @@ type PlayerState struct {
 	Equipped Equipped `json:"equipped"`
 }
 
+type NPCWarpOption struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Cost int    `json:"cost"`
+}
+
+type NPCDef struct {
+	ID        string          `json:"id"`
+	MapID     string          `json:"-"`
+	Name      string          `json:"name"`
+	Badge     string          `json:"badge"`
+	X         float64         `json:"x"`
+	FootY     float64         `json:"footY"`
+	Hair      string          `json:"hair"`
+	HairColor string          `json:"hair_color"`
+	Clothes   string          `json:"clothes"`
+	Weapon    string          `json:"weapon"`
+	EyeStyle  string          `json:"eye_style"`
+	EyeColor  string          `json:"eye_color"`
+	Warps     []NPCWarpOption `json:"warps"`
+}
+
 type Client struct {
 	handle  string
 	conn    *websocket.Conn
@@ -41,6 +64,7 @@ func (c *Client) sendJSON(v interface{}) error {
 type WSMessage struct {
 	Type     string        `json:"type"`
 	Handle   string        `json:"handle,omitempty"`
+	MapID    string        `json:"map_id,omitempty"`
 	Player   *PlayerState  `json:"player,omitempty"`
 	Players  []PlayerState `json:"players,omitempty"`
 	Equipped *Equipped     `json:"equipped,omitempty"`
@@ -50,14 +74,63 @@ type WSMessage struct {
 	TY       float64       `json:"ty,omitempty"`
 }
 
+const returnTownCooldown = 5 * time.Minute
+
 var (
-	tokensMu  sync.Mutex
-	tokens    = make(map[string]string)
-	clientsMu sync.RWMutex
-	clients   = make(map[string]*Client)
-	nextPID   uint16 // ใช้ภายใต้ clientsMu
-	upgrader  = websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }}
+	tokensMu      sync.Mutex
+	tokens        = make(map[string]string)
+	clientsMu     sync.RWMutex
+	clients       = make(map[string]*Client)
+	townCDMu      sync.Mutex
+	townCooldowns = make(map[string]time.Time)
+	nextPID       uint16 // ใช้ภายใต้ clientsMu
+	upgrader      = websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }}
 )
+
+// Server เป็นเจ้าของตำแหน่ง หน้าตา และราคาวาร์ปของ NPC ทั้งหมด
+var worldNPCs = []NPCDef{
+	{
+		ID:        "warp_keeper",
+		MapID:     "town",
+		Name:      "ไกด์มิลิน",
+		Badge:     "วาร์ปไปแมพอื่น",
+		X:         442 * 3,
+		FootY:     414 * 3,
+		Hair:      "high_ponytail",
+		HairColor: "#f5e1a4",
+		Clothes:   "magic_cape",
+		Weapon:    "",
+		EyeStyle:  "sparkle",
+		EyeColor:  "#38bdf8",
+		Warps: []NPCWarpOption{
+			{ID: "online_field", Name: "ทุ่งหญ้า", Cost: 0},
+			{ID: "forest", Name: "ป่า", Cost: 50},
+			{ID: "volcano", Name: "ภูเขาไฟ", Cost: 100},
+			{ID: "snowfield", Name: "ทุ่งหิมะ", Cost: 120},
+			{ID: "glacier", Name: "ยอดเขาน้ำแข็ง", Cost: 200},
+		},
+	},
+}
+
+func npcsOnMap(mapID string) []NPCDef {
+	out := []NPCDef{}
+	for _, n := range worldNPCs {
+		if n.MapID == mapID {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func townCooldownRemaining(key string) float64 {
+	townCDMu.Lock()
+	defer townCDMu.Unlock()
+	rem := time.Until(townCooldowns[key]).Seconds()
+	if rem < 0 {
+		return 0
+	}
+	return rem
+}
 
 func broadcast(msg WSMessage, excludeHandle string) {
 	clientsMu.RLock()
@@ -104,7 +177,6 @@ func savePosition(s PlayerState) {
 	defer usersMu.Unlock()
 	if u, ok := users[strings.ToLower(s.Handle)]; ok {
 		u.MapID, u.X, u.Y, u.Dir = s.MapID, math.Round(s.X), math.Round(s.Y), s.Dir
-		markUsersDirtyLocked()
 	}
 }
 
@@ -116,10 +188,18 @@ func sendToMap(mapID string, except *Client, msg any) {
 	}
 }
 
-// ส่งข้อมูลแมพ + ผู้เล่นในแมพให้ตัวเอง แล้วแจ้งคนอื่น
+// ส่งข้อมูลแมพ + NPC + คูลดาวน์กลับเมือง + ผู้เล่นในแมพ
 func announceEnter(c *Client, s PlayerState) {
 	m, _ := GetMap(s.MapID)
-	_ = c.sendJSON(map[string]any{"type": "map", "map": m, "x": s.X, "y": s.Y, "dir": s.Dir})
+	_ = c.sendJSON(map[string]any{
+		"type":    "map",
+		"map":     m,
+		"x":       s.X,
+		"y":       s.Y,
+		"dir":     s.Dir,
+		"npcs":    npcsOnMap(s.MapID),
+		"town_cd": townCooldownRemaining(c.handle),
+	})
 	snapshot := []PlayerState{}
 	for _, o := range mapClients(s.MapID) {
 		snapshot = append(snapshot, o.state)
@@ -228,6 +308,69 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		switch msg.Type {
 		case "dash":
 			dash(client)
+		case "npc_warp":
+			var foundNPC *NPCDef
+			var foundOpt *NPCWarpOption
+			for i := range worldNPCs {
+				n := &worldNPCs[i]
+				if n.MapID != client.state.MapID {
+					continue
+				}
+				if math.Hypot(client.state.X+drawSize/2-n.X, client.state.Y+drawSize-8-n.FootY) > 190 {
+					continue
+				}
+				for j := range n.Warps {
+					if n.Warps[j].ID == msg.MapID {
+						foundNPC = n
+						foundOpt = &n.Warps[j]
+						break
+					}
+				}
+				if foundOpt != nil {
+					break
+				}
+			}
+			if foundNPC == nil || foundOpt == nil {
+				_ = client.sendJSON(map[string]any{"type": "npc_error", "error": "ต้องยืนใกล้ไกด์มิลินในเมืองก่อนวาร์ป"})
+				break
+			}
+			targetMap, exists := GetMap(foundOpt.ID)
+			if !exists {
+				_ = client.sendJSON(map[string]any{"type": "npc_error", "error": "ไม่พบแมพปลายทาง"})
+				break
+			}
+			usersMu.Lock()
+			usr := users[client.handle]
+			if usr == nil || usr.Gold < foundOpt.Cost {
+				usersMu.Unlock()
+				_ = client.sendJSON(map[string]any{"type": "npc_error", "error": "เงิน Gold ไม่พอ"})
+				break
+			}
+			usr.Gold -= foundOpt.Cost
+			usersMu.Unlock()
+			changeMap(client, Warp{To: targetMap.ID, TX: targetMap.SpawnX, TY: targetMap.SpawnY})
+			continue
+		case "return_town":
+			if client.state.MapID == "town" {
+				_ = client.sendJSON(map[string]any{"type": "town_cd", "remaining": townCooldownRemaining(client.handle), "error": "คุณอยู่ในเมืองอยู่แล้ว"})
+				break
+			}
+			rem := townCooldownRemaining(client.handle)
+			if rem > 0 {
+				sec := int(math.Ceil(rem))
+				_ = client.sendJSON(map[string]any{"type": "town_cd", "remaining": rem, "error": fmt.Sprintf("รอกลับเมืองอีก %d:%02d", sec/60, sec%60)})
+				break
+			}
+			townMap, exists := GetMap("town")
+			if !exists {
+				break
+			}
+			townCDMu.Lock()
+			townCooldowns[client.handle] = time.Now().Add(returnTownCooldown)
+			townCDMu.Unlock()
+			_ = client.sendJSON(map[string]any{"type": "town_cd", "remaining": returnTownCooldown.Seconds()})
+			changeMap(client, Warp{To: townMap.ID, TX: townMap.SpawnX, TY: townMap.SpawnY})
+			continue
 		case "attack":
 			hits := doAttack(client, msg.Skill, msg.Angle, msg.TX, msg.TY, mapClients(client.state.MapID))
 			reap(client)

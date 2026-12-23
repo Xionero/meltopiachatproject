@@ -42,6 +42,21 @@ func isSkillUnlocked(u *User, skillID string, sk Skill) bool {
 	return false
 }
 
+func tryPay(u *User, price int, currency string) (bool, string) {
+	if currency == "gold" {
+		if u.Gold < price {
+			return false, fmt.Sprintf("เงิน Gold ไม่พอ (ต้องการ %d Gold, มี %d)", price, u.Gold)
+		}
+		u.Gold -= price
+		return true, ""
+	}
+	if u.Cash < price {
+		return false, fmt.Sprintf("เงิน Cash ไม่พอ (ต้องการ %d Cash, มี %d)", price, u.Cash)
+	}
+	u.Cash -= price
+	return true, ""
+}
+
 func handleUnlock(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
@@ -74,17 +89,15 @@ func handleUnlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isUnlocked(u, item.ID, item) {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"cash": u.Cash, "unlocked": u.Unlocked, "equipped": u.Equipped, "item": item, "already": true})
+		writeJSON(w, http.StatusOK, map[string]interface{}{"gold": u.Gold, "cash": u.Cash, "unlocked": u.Unlocked, "equipped": u.Equipped, "item": item, "already": true})
 		return
 	}
-	if u.Cash < item.Price {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("เงินแคชไม่พอ (ต้องการ %d Cash, มี %d)", item.Price, u.Cash)})
+	if paid, errMsg := tryPay(u, item.Price, item.Currency); !paid {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": errMsg})
 		return
 	}
-	u.Cash -= item.Price
 	u.Unlocked = append(u.Unlocked, item.ID)
-	markUsersDirtyLocked()
-	writeJSON(w, http.StatusOK, map[string]interface{}{"cash": u.Cash, "unlocked": u.Unlocked, "equipped": u.Equipped, "item": item})
+	writeJSON(w, http.StatusOK, map[string]interface{}{"gold": u.Gold, "cash": u.Cash, "unlocked": u.Unlocked, "equipped": u.Equipped, "item": item})
 }
 
 func handleUnlockWeapon(w http.ResponseWriter, r *http.Request) {
@@ -119,17 +132,15 @@ func handleUnlockWeapon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isWeaponUnlocked(u, wp.ID, wp) {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"cash": u.Cash, "unlocked_weapons": u.UnlockedWeapons, "weapon": wp, "already": true})
+		writeJSON(w, http.StatusOK, map[string]interface{}{"gold": u.Gold, "cash": u.Cash, "unlocked_weapons": u.UnlockedWeapons, "weapon": wp, "already": true})
 		return
 	}
-	if u.Cash < wp.Price {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("เงินแคชไม่พอ (ต้องการ %d Cash, มี %d)", wp.Price, u.Cash)})
+	if paid, errMsg := tryPay(u, wp.Price, wp.Currency); !paid {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": errMsg})
 		return
 	}
-	u.Cash -= wp.Price
 	u.UnlockedWeapons = append(u.UnlockedWeapons, wp.ID)
-	markUsersDirtyLocked()
-	writeJSON(w, http.StatusOK, map[string]interface{}{"cash": u.Cash, "unlocked_weapons": u.UnlockedWeapons, "weapon": wp})
+	writeJSON(w, http.StatusOK, map[string]interface{}{"gold": u.Gold, "cash": u.Cash, "unlocked_weapons": u.UnlockedWeapons, "weapon": wp})
 }
 
 func handleUnlockSkill(w http.ResponseWriter, r *http.Request) {
@@ -164,15 +175,13 @@ func handleUnlockSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isSkillUnlocked(u, sk.ID, sk) {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"cash": u.Cash, "unlocked_skills": u.UnlockedSkills, "equipped_skills": u.EquippedSkills, "skill": sk, "already": true})
+		writeJSON(w, http.StatusOK, map[string]interface{}{"gold": u.Gold, "cash": u.Cash, "unlocked_skills": u.UnlockedSkills, "equipped_skills": u.EquippedSkills, "skill": sk, "already": true})
 		return
 	}
-	if u.Cash < sk.Price {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("เงินแคชไม่พอ (ต้องการ %d Cash, มี %d)", sk.Price, u.Cash)})
+	if paid, errMsg := tryPay(u, sk.Price, sk.Currency); !paid {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": errMsg})
 		return
 	}
-	u.Cash -= sk.Price
 	u.UnlockedSkills = append(u.UnlockedSkills, sk.ID)
-	markUsersDirtyLocked()
-	writeJSON(w, http.StatusOK, map[string]interface{}{"cash": u.Cash, "unlocked_skills": u.UnlockedSkills, "equipped_skills": u.EquippedSkills, "skill": sk})
+	writeJSON(w, http.StatusOK, map[string]interface{}{"gold": u.Gold, "cash": u.Cash, "unlocked_skills": u.UnlockedSkills, "equipped_skills": u.EquippedSkills, "skill": sk})
 }

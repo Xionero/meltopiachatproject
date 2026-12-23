@@ -38,7 +38,7 @@ var (
 // คอลัมน์ A-F ไว้ดู, คอลัมน์ G (data) คือข้อมูลจริงที่ใช้โหลดกลับ
 var sheetHeader = []any{"handle", "level", "exp", "cash", "map_id", "created_at", "data"}
 
-// เรียกหลัง loadUsers() ถ้าไม่ได้ตั้ง GOOGLE_SHEET_ID จะใช้แค่ users.json เหมือนเดิม
+// ถ้าไม่ได้ตั้ง GOOGLE_SHEET_ID จะเก็บข้อมูลผู้เล่นไว้แค่ใน RAM
 func initSheets() {
 	sheetID = os.Getenv("GOOGLE_SHEET_ID")
 	if sheetID == "" {
@@ -161,7 +161,7 @@ func sheetRequest(method, rng, query string, payload []byte) ([]byte, error) {
 	return body, err
 }
 
-// ถ้า Sheet มีข้อมูล จะใช้ Sheet เป็นหลัก / ถ้าว่าง จะอัปโหลดของในเครื่องขึ้นไป
+// ถ้า Sheet มีข้อมูล จะโหลดเข้า RAM
 func loadFromSheet() error {
 	body, err := sheetRequest(http.MethodGet, "A2:G", "", nil)
 	if err != nil {
@@ -190,13 +190,7 @@ func loadFromSheet() error {
 	}
 	usersMu.Lock()
 	defer usersMu.Unlock()
-	if old, err := os.ReadFile(usersFile); err == nil {
-		if err := os.WriteFile(usersFile+".bak", old, 0600); err != nil {
-			return err
-		}
-	}
 	users = loaded
-	saveUsersLocked()
 	log.Printf("โหลดผู้เล่น %d คนจาก Google Sheet\n", len(loaded))
 	return nil
 }

@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
-	"time"
 )
 
 func loadEnv(filename string) {
@@ -30,10 +29,8 @@ func loadEnv(filename string) {
 
 func main() {
 	loadEnv(".env")
-	saveImmediately = strings.ToLower(os.Getenv("SAVE_IMMEDIATELY")) == "true"
 
 	loadAllData()
-	loadUsers()
 	initSheets()
 	go runGame()
 
@@ -57,37 +54,17 @@ func main() {
 	http.HandleFunc("/api/equip_skills", withCORS(handleEquipSkills))
 	http.HandleFunc("/ws", handleWS)
 
-	// Flush จาก RAM ลงไฟล์สำรองทุก 5 นาทีอัตโนมัติ (พร้อมต่อยอดเป็น Google Sheet ในอนาคต!)
-	go func() {
-		ticker := time.NewTicker(5 * time.Minute)
-		defer ticker.Stop()
-		for range ticker.C {
-			usersMu.Lock()
-			if usersDirty {
-				saveUsersLocked()
-				log.Println("💾 Auto-flush RAM -> users.json (5m)")
-			}
-			usersMu.Unlock()
-		}
-	}()
-
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 
 	go func() {
-		log.Printf("🚀 Game Server (RAM-first + 5m flush) รันที่ :%s\n", port)
+		log.Printf("🚀 Game Server (RAM + Google Sheet) รันที่ :%s\n", port)
 		if err := http.ListenAndServe(":"+port, nil); err != nil {
 			log.Fatal(err)
 		}
 	}()
 
 	<-sigCh
-	usersMu.Lock()
-	if usersDirty {
-		saveUsersLocked()
-		log.Println("💾 บันทึก RAM -> users.json ก่อนปิดเซิร์ฟเวอร์เรียบร้อย")
-	}
-	usersMu.Unlock()
 	syncSheets()
 	log.Println("ปิดเซิร์ฟเวอร์เรียบร้อย")
 }

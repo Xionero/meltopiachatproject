@@ -27,6 +27,7 @@ type Monster struct {
 	Slow   float64 `json:"slow"`
 	def    MonsterDef
 	attack float64
+	boss   bool
 }
 
 type Fighter struct {
@@ -54,8 +55,9 @@ var (
 )
 
 type respawn struct {
-	t     float64
-	mapID string
+	t      float64
+	mapID  string
+	bossID string
 }
 
 func mobsOn(mapID string) []*Monster {
@@ -292,7 +294,7 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 		switch wp.Type {
 		case "wand":
 			c.f.cd[skillID] = 0.18
-			sh := Shot{owner: c, a: angle, speed: 560, radius: 13, life: 3, aoe: 38, mult: 1.15, crit: 0.12, power: st.Magic, magic: true, aim: true}
+			sh := Shot{owner: c, a: angle, speed: 560, radius: 13, life: 3, aoe: 38, mult: 1.15, crit: 0.12, power: st.Magic, magic: true, aim: false}
 			switch wp.ID {
 			case "basic_staff":
 				sh.speed, sh.aoe = 540, 34
@@ -378,6 +380,7 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 	return hits
 }
 
+
 func spawnMob(mapID string) {
 	m, _ := GetMap(mapID)
 	defs := []MonsterDef{}
@@ -403,6 +406,41 @@ func spawnMob(mapID string) {
 	}
 }
 
+func spawnBoss(mapID, bossID string) {
+	m, ok := GetMap(mapID)
+	if !ok {
+		return
+	}
+	var def MonsterDef
+	found := false
+	for _, d := range GetMonsters() {
+		if d.ID == bossID {
+			def = d
+			found = true
+			break
+		}
+	}
+	if !found {
+		return
+	}
+	x, y := float64(m.Width)/2-float64(def.Size)/2, float64(m.Height)/2-float64(def.Size)/2
+	for i := 0; i < 40; i++ {
+		tx := 220 + rand.Float64()*float64(m.Width-440)
+		ty := 220 + rand.Float64()*float64(m.Height-440)
+		near := math.Hypot(tx-m.SpawnX, ty-m.SpawnY) < 420
+		for _, w := range m.Warps {
+			near = near || math.Hypot(tx-w.X, ty-w.Y) < 420
+		}
+		if near || solidAt(mapID, tx+float64(def.Size)/2, ty+float64(def.Size)-10) {
+			continue
+		}
+		x, y = tx, ty
+		break
+	}
+	mobs = append(mobs, &Monster{Map: mapID, UID: nextUID, ID: def.ID, HP: def.MaxHP, X: x, Y: y, State: "wander", def: def, boss: true})
+	nextUID++
+}
+
 // ลบมอนที่ตายและให้รางวัลคนฆ่า
 func reap(killer *Client) {
 	alive := mobs[:0]
@@ -411,18 +449,21 @@ func reap(killer *Client) {
 			alive = append(alive, m)
 			continue
 		}
-		respawns = append(respawns, respawn{3.8 + rand.Float64()*2.2, m.Map})
+		if m.boss {
+			respawns = append(respawns, respawn{25.0, m.Map, m.ID})
+		} else {
+			respawns = append(respawns, respawn{3.8 + rand.Float64()*2.2, m.Map, ""})
+		}
 		usersMu.Lock()
 		u := users[killer.handle]
 		u.Exp += m.def.Exp
-		u.Cash += max(8, int(math.Round(float64(m.def.Exp)*0.65)))
+		u.Gold += max(8, int(math.Round(float64(m.def.Exp)*0.65)))
 		for u.Exp >= u.Level*50 {
 			u.Exp -= u.Level * 50
 			u.Level++
 			killer.f.MaxHP = 100 + (u.Level-1)*20
 			killer.f.HP = killer.f.MaxHP
 		}
-		markUsersDirtyLocked()
 		usersMu.Unlock()
 	}
 	mobs = alive
@@ -439,9 +480,13 @@ func moveMob(m *Monster, dt float64) {
 func tick(dt float64, list []*Client) {
 	for i := len(respawns) - 1; i >= 0; i-- {
 		if respawns[i].t -= dt; respawns[i].t <= 0 {
-			mapID := respawns[i].mapID
+			r := respawns[i]
 			respawns = append(respawns[:i], respawns[i+1:]...)
-			spawnMob(mapID)
+			if r.bossID != "" {
+				spawnBoss(r.mapID, r.bossID)
+			} else {
+				spawnMob(r.mapID)
+			}
 		}
 	}
 	for _, c := range list {
@@ -461,6 +506,9 @@ func tick(dt float64, list []*Client) {
 		var target *Client
 		var dx, dy float64
 		best := 280.0
+		if m.boss {
+			best = 420.0
+		}
 		s := float64(m.def.Size)
 		for _, c := range list {
 			if c.state.MapID != m.Map {
@@ -475,8 +523,12 @@ func tick(dt float64, list []*Client) {
 		case m.State == "windup":
 			m.VX, m.VY = 0, 0
 			if m.Timer -= dt; m.Timer <= 0 {
+				hitR := 64.0
+				if m.boss {
+					hitR = 88.0
+				}
 				for _, c := range list {
-					if c.state.MapID == m.Map && c.f.invuln <= 0 && math.Hypot(c.state.X+drawSize/2-m.WX, c.state.Y+drawSize*0.6-m.WY) <= 64 {
+					if c.state.MapID == m.Map && c.f.invuln <= 0 && math.Hypot(c.state.X+drawSize/2-m.WX, c.state.Y+drawSize*0.6-m.WY) <= hitR {
 						st, _ := userStats(c.handle)
 						dmg := max(1, m.def.ATK-st.DEF)
 						c.f.HP -= dmg
@@ -491,7 +543,11 @@ func tick(dt float64, list []*Client) {
 			}
 		case target != nil:
 			m.State, m.VX, m.VY = "chase", 0, 0
-			if best <= 76 && m.attack <= 0 {
+			atkRange := 76.0
+			if m.boss {
+				atkRange = 104.0
+			}
+			if best <= atkRange && m.attack <= 0 {
 				m.State, m.Timer = "windup", 0.58
 				m.WX, m.WY = target.state.X+drawSize/2, target.state.Y+drawSize*0.6
 			} else if best > 52 {
@@ -525,6 +581,9 @@ func runGame() {
 	for id, m := range maps {
 		for i := 0; i < m.MobCount; i++ {
 			spawnMob(id)
+		}
+		for _, bid := range m.Bosses {
+			spawnBoss(id, bid)
 		}
 	}
 	for range time.Tick(50 * time.Millisecond) {

@@ -5,8 +5,14 @@ import (
 	"encoding/json"
 	"math/big"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
+)
+
+var (
+	handleRegex = regexp.MustCompile(`^@[a-zA-Z0-9._-]{3,30}$`)
+	pinRegex    = regexp.MustCompile(`^[0-9]{4}$`)
 )
 
 func generateToken() string {
@@ -67,14 +73,13 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 
 	u := &User{
 		Handle: rawHandle, Pin: req.Pin, Level: 1, Exp: 0, WeaponATK: 0, Stats: defaultStats(),
-		Cash: starterCash, Unlocked: DefaultUnlockedIDs(), Equipped: DefaultEquipped(),
+		Gold: 0, Cash: starterCash, Unlocked: DefaultUnlockedIDs(), Equipped: DefaultEquipped(),
 		UnlockedWeapons: DefaultUnlockedWeaponIDs(), UnlockedSkills: DefaultUnlockedSkillIDs(),
 		EquippedSkills: DefaultEquippedSkills(), MapID: DefaultMapID(), X: 1238, Y: 780, Dir: "south",
 		CreatedAt: time.Now().Format(time.RFC3339),
 	}
 	users[key] = u
-	markUsersDirtyLocked()
-	writeJSON(w, http.StatusCreated, map[string]interface{}{"handle": u.Handle, "cash": u.Cash})
+	writeJSON(w, http.StatusCreated, map[string]interface{}{"handle": u.Handle, "gold": u.Gold, "cash": u.Cash})
 }
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +129,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"token": token, "handle": u.Handle, "level": u.Level, "exp": u.Exp,
 		"max_hp": 100 + (u.Level-1)*20, "weapon_atk": u.WeaponATK, "stats": u.Stats,
-		"effective_stats": eff, "total_atk": eff.ATK, "cash": u.Cash,
+		"effective_stats": eff, "total_atk": eff.ATK, "gold": u.Gold, "cash": u.Cash,
 		"unlocked": u.Unlocked, "equipped": u.Equipped, "unlocked_weapons": u.UnlockedWeapons,
 		"unlocked_skills": u.UnlockedSkills, "equipped_skills": u.EquippedSkills,
 		"map_id": u.MapID, "x": u.X, "y": u.Y, "dir": u.Dir,

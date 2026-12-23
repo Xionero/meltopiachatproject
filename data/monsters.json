@@ -1,35 +1,13 @@
 [
-  {
-    "id": "slime",
-    "name": "Frost Cube",
-    "max_hp": 45,
-    "atk": 9,
-    "def": 2,
-    "mdef": 4,
-    "speed": 65,
-    "size": 64,
-    "exp": 12
-  },
-  {
-    "id": "slime_green",
-    "name": "Green Slime",
-    "max_hp": 55,
-    "atk": 11,
-    "def": 3,
-    "mdef": 5,
-    "speed": 80,
-    "size": 72,
-    "exp": 22
-  },
-  {
-    "id": "slime_lava",
-    "name": "Magma Cube",
-    "max_hp": 60,
-    "atk": 12,
-    "def": 4,
-    "mdef": 6,
-    "speed": 110,
-    "size": 70,
-    "exp": 20
-  }
+  { "id": "slime",        "name": "Blue Slime",   "max_hp": 60,   "atk": 8,  "def": 1,  "mdef": 1,  "speed": 68, "size": 52,  "exp": 16 },
+  { "id": "slime_green",  "name": "Green Slime",  "max_hp": 90,   "atk": 13, "def": 2,  "mdef": 2,  "speed": 74, "size": 54,  "exp": 24 },
+  { "id": "shroom_cube",  "name": "Red Shroom",   "max_hp": 120,  "atk": 18, "def": 4,  "mdef": 5,  "speed": 78, "size": 58,  "exp": 32 },
+  { "id": "slime_lava",   "name": "Lava Slime",   "max_hp": 170,  "atk": 24, "def": 6,  "mdef": 5,  "speed": 86, "size": 58,  "exp": 46 },
+  { "id": "ember_cube",   "name": "Flame Spirit", "max_hp": 210,  "atk": 28, "def": 7,  "mdef": 6,  "speed": 95, "size": 62,  "exp": 58 },
+  { "id": "frost_cube",   "name": "Frost Cube",   "max_hp": 240,  "atk": 30, "def": 9,  "mdef": 10, "speed": 88, "size": 62,  "exp": 68 },
+  { "id": "yeti_cube",    "name": "Snow Bunny",   "max_hp": 320,  "atk": 36, "def": 12, "mdef": 11, "speed": 82, "size": 68,  "exp": 90 },
+  { "id": "crystal_cube", "name": "Crystal Bat",  "max_hp": 460,  "atk": 46, "def": 16, "mdef": 18, "speed": 92, "size": 72,  "exp": 140 },
+  { "id": "king_slime",   "name": "King Slime",   "max_hp": 2500, "atk": 45, "def": 12, "mdef": 10, "speed": 86, "size": 112, "exp": 600 },
+  { "id": "ice_boss",     "name": "Frost Titan",  "max_hp": 4200, "atk": 56, "def": 20, "mdef": 22, "speed": 90, "size": 118, "exp": 1050 },
+  { "id": "fire_boss",    "name": "Inferno Lord", "max_hp": 4500, "atk": 62, "def": 18, "mdef": 14, "speed": 98, "size": 118, "exp": 1100 }
 ]

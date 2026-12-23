@@ -1,6 +1,14 @@
 package main
 
-import "math"
+import (
+	"math"
+	"sync"
+)
+
+var (
+	usersMu sync.RWMutex
+	users   = make(map[string]*User)
+)
 
 type Stats struct {
 	ATK   int `json:"atk"`
@@ -33,6 +41,7 @@ type User struct {
 	Exp             int      `json:"exp"`
 	WeaponATK       int      `json:"weapon_atk"`
 	Stats           Stats    `json:"stats"`
+	Gold            int      `json:"gold"`
 	Cash            int      `json:"cash"`
 	Unlocked        []string `json:"unlocked"`
 	Equipped        Equipped `json:"equipped"`
@@ -75,6 +84,10 @@ var oldHair = map[string]string{
 
 func ensureDefaults(u *User) bool {
 	changed := false
+	if u.Gold < 0 {
+		u.Gold = 0
+		changed = true
+	}
 	if id, ok := oldHair[u.Equipped.Hair]; ok {
 		u.Equipped.Hair, changed = id, true
 	}
