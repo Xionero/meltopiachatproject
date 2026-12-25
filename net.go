@@ -1,6 +1,6 @@
 package main
 
-// โปรโตคอล binary (little-endian) สำหรับข้อมูลที่ส่งถี่ ต้องตรงกับ js/game/net.js
+// โปรโตคอล binary (little-endian) สำหรับข้อมูลที่ส่งถี่ ต้องตรงกับ js/net.js
 import (
 	"encoding/binary"
 	"github.com/gorilla/websocket"

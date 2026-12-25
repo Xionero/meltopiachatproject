@@ -108,6 +108,9 @@ var worldNPCs = []NPCDef{
 			{ID: "volcano", Name: "ภูเขาไฟ", Cost: 100},
 			{ID: "snowfield", Name: "ทุ่งหิมะ", Cost: 120},
 			{ID: "glacier", Name: "ยอดเขาน้ำแข็ง", Cost: 200},
+			{ID: "floating_market", Name: "ตลาดน้ำ", Cost: 50},
+			{ID: "ayutthaya", Name: "กรุงเก่าอยุธยา", Cost: 150},
+			{ID: "boss_arena", Name: "ลานบอส", Cost: 100},
 		},
 	},
 }
