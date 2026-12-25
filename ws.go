@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 type PlayerState struct {
@@ -52,6 +53,8 @@ type Client struct {
 	writeMu sync.Mutex
 	state   PlayerState
 	f       *Fighter
+
+	lastChat time.Time
 }
 
 func (c *Client) sendJSON(v interface{}) error {
@@ -72,6 +75,7 @@ type WSMessage struct {
 	Angle    float64       `json:"angle,omitempty"`
 	TX       float64       `json:"tx,omitempty"`
 	TY       float64       `json:"ty,omitempty"`
+	Text     string        `json:"text,omitempty"`
 }
 
 const returnTownCooldown = 5 * time.Minute
@@ -228,6 +232,38 @@ func changeMap(c *Client, w Warp) {
 	announceEnter(c, s)
 }
 
+const chatMaxRunes = 80
+
+// ตัดอักขระควบคุมและจำกัดความยาวข้อความ
+func cleanChat(s string) string {
+	r := []rune(strings.TrimSpace(strings.Map(func(c rune) rune {
+		if unicode.IsControl(c) {
+			return -1
+		}
+		return c
+	}, s)))
+	return string(r[:min(len(r), chatMaxRunes)])
+}
+
+// ผู้เล่นที่เห็นคนพูดอยู่ในจอ (จอกว้างสุด 1600x720 และกล้องหยุดที่ขอบแมพ) รวมตัวเอง
+// ต้องถือ gameMu อยู่ตอนเรียก
+func chatTargets(c *Client) []*Client {
+	const viewW, viewH = 1600.0, 720.0
+	m, _ := GetMap(c.state.MapID)
+	visible := func(speaker, viewer, view, size float64) bool {
+		cam := math.Max(0, math.Min(size-view, viewer+drawSize/2-view/2))
+		at := speaker + drawSize/2
+		return at >= cam && at <= cam+view
+	}
+	out := []*Client{}
+	for _, o := range mapClients(c.state.MapID) {
+		if visible(c.state.X, o.state.X, viewW, float64(m.Width)) && visible(c.state.Y, o.state.Y, viewH, float64(m.Height)) {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
 func handleWS(w http.ResponseWriter, r *http.Request) {
 	key, ok := lookupToken(r.URL.Query().Get("token"))
 	if !ok {
@@ -373,6 +409,19 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 			townCDMu.Unlock()
 			_ = client.sendJSON(map[string]any{"type": "town_cd", "remaining": returnTownCooldown.Seconds()})
 			changeMap(client, Warp{To: townMap.ID, TX: townMap.SpawnX, TY: townMap.SpawnY})
+			continue
+		case "chat":
+			text := cleanChat(msg.Text)
+			if text == "" || time.Since(client.lastChat) < time.Second {
+				break
+			}
+			client.lastChat = time.Now()
+			targets := chatTargets(client)
+			out := WSMessage{Type: "chat", Handle: client.state.Handle, Text: text}
+			gameMu.Unlock()
+			for _, o := range targets {
+				_ = o.sendJSON(out)
+			}
 			continue
 		case "attack":
 			hits := doAttack(client, msg.Skill, msg.Angle, msg.TX, msg.TY, mapClients(client.state.MapID))
