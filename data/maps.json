@@ -11,9 +11,18 @@
     "spawn_y": 1124,
     "monsters": [],
     "mob_count": 0,
-    "bosses": ["king_slime"],
+    "bosses": [
+      "king_slime"
+    ],
     "warps": [
-      { "x": 2310, "y": 1200, "r": 50, "to": "town", "tx": 220, "ty": 1124 }
+      {
+        "x": 2310,
+        "y": 1200,
+        "r": 50,
+        "to": "town",
+        "tx": 220,
+        "ty": 1124
+      }
     ]
   },
   "town": {
@@ -30,9 +39,38 @@
     "mob_count": 0,
     "bosses": [],
     "warps": [
-      { "x": 90, "y": 1200, "r": 50, "to": "boss_arena", "tx": 2100, "ty": 1124 },
-      { "x": 2320, "y": 1200, "r": 50, "to": "online_field", "tx": 220, "ty": 1124 },
-      { "x": 1200, "y": 90, "r": 50, "to": "snowfield", "tx": 1158, "ty": 2050 }
+      {
+        "x": 90,
+        "y": 1200,
+        "r": 50,
+        "to": "boss_arena",
+        "tx": 2100,
+        "ty": 1124
+      },
+      {
+        "x": 2320,
+        "y": 1200,
+        "r": 50,
+        "to": "online_field",
+        "tx": 220,
+        "ty": 1124
+      },
+      {
+        "x": 1200,
+        "y": 90,
+        "r": 50,
+        "to": "snowfield",
+        "tx": 1158,
+        "ty": 2050
+      },
+      {
+        "x": 1200,
+        "y": 2310,
+        "r": 50,
+        "to": "floating_market",
+        "tx": 1158,
+        "ty": 200
+      }
     ]
   },
   "online_field": {
@@ -45,12 +83,29 @@
     "safe": false,
     "spawn_x": 220,
     "spawn_y": 1124,
-    "monsters": ["slime", "slime_green"],
+    "monsters": [
+      "slime",
+      "slime_green"
+    ],
     "mob_count": 54,
     "bosses": [],
     "warps": [
-      { "x": 90, "y": 1200, "r": 50, "to": "town", "tx": 2100, "ty": 1124 },
-      { "x": 2310, "y": 1200, "r": 50, "to": "forest", "tx": 220, "ty": 1124 }
+      {
+        "x": 90,
+        "y": 1200,
+        "r": 50,
+        "to": "town",
+        "tx": 2100,
+        "ty": 1124
+      },
+      {
+        "x": 2310,
+        "y": 1200,
+        "r": 50,
+        "to": "forest",
+        "tx": 220,
+        "ty": 1124
+      }
     ]
   },
   "forest": {
@@ -63,12 +118,29 @@
     "safe": false,
     "spawn_x": 220,
     "spawn_y": 1124,
-    "monsters": ["slime_green", "shroom_cube"],
+    "monsters": [
+      "slime_green",
+      "shroom_cube"
+    ],
     "mob_count": 54,
     "bosses": [],
     "warps": [
-      { "x": 90, "y": 1200, "r": 50, "to": "online_field", "tx": 2100, "ty": 1124 },
-      { "x": 2310, "y": 1200, "r": 50, "to": "volcano", "tx": 220, "ty": 1124 }
+      {
+        "x": 90,
+        "y": 1200,
+        "r": 50,
+        "to": "online_field",
+        "tx": 2100,
+        "ty": 1124
+      },
+      {
+        "x": 2310,
+        "y": 1200,
+        "r": 50,
+        "to": "volcano",
+        "tx": 220,
+        "ty": 1124
+      }
     ]
   },
   "volcano": {
@@ -81,11 +153,23 @@
     "safe": false,
     "spawn_x": 220,
     "spawn_y": 1124,
-    "monsters": ["slime_lava", "ember_cube"],
+    "monsters": [
+      "slime_lava",
+      "ember_cube"
+    ],
     "mob_count": 54,
-    "bosses": ["fire_boss"],
+    "bosses": [
+      "fire_boss"
+    ],
     "warps": [
-      { "x": 90, "y": 1200, "r": 50, "to": "forest", "tx": 2100, "ty": 1124 }
+      {
+        "x": 90,
+        "y": 1200,
+        "r": 50,
+        "to": "forest",
+        "tx": 2100,
+        "ty": 1124
+      }
     ]
   },
   "snowfield": {
@@ -98,12 +182,29 @@
     "safe": false,
     "spawn_x": 1158,
     "spawn_y": 2050,
-    "monsters": ["frost_cube", "yeti_cube"],
+    "monsters": [
+      "frost_cube",
+      "yeti_cube"
+    ],
     "mob_count": 54,
     "bosses": [],
     "warps": [
-      { "x": 1200, "y": 2310, "r": 50, "to": "town", "tx": 1158, "ty": 200 },
-      { "x": 1200, "y": 90, "r": 50, "to": "glacier", "tx": 1158, "ty": 2050 }
+      {
+        "x": 1200,
+        "y": 2310,
+        "r": 50,
+        "to": "town",
+        "tx": 1158,
+        "ty": 200
+      },
+      {
+        "x": 1200,
+        "y": 90,
+        "r": 50,
+        "to": "glacier",
+        "tx": 1158,
+        "ty": 2050
+      }
     ]
   },
   "glacier": {
@@ -116,11 +217,87 @@
     "safe": false,
     "spawn_x": 1158,
     "spawn_y": 2050,
-    "monsters": ["frost_cube", "crystal_cube"],
+    "monsters": [
+      "frost_cube",
+      "crystal_cube"
+    ],
     "mob_count": 60,
-    "bosses": ["ice_boss"],
+    "bosses": [
+      "ice_boss"
+    ],
     "warps": [
-      { "x": 1200, "y": 2310, "r": 50, "to": "snowfield", "tx": 1158, "ty": 200 }
+      {
+        "x": 1200,
+        "y": 2310,
+        "r": 50,
+        "to": "snowfield",
+        "tx": 1158,
+        "ty": 200
+      }
+    ]
+  },
+  "floating_market": {
+    "id": "floating_market",
+    "name": "ตลาดน้ำ",
+    "width": 2400,
+    "height": 2400,
+    "tile_size": 40,
+    "theme": "talad",
+    "safe": false,
+    "spawn_x": 1158,
+    "spawn_y": 200,
+    "monsters": [
+      "krasue",
+      "krahang"
+    ],
+    "mob_count": 54,
+    "bosses": [],
+    "warps": [
+      {
+        "x": 1200,
+        "y": 90,
+        "r": 50,
+        "to": "town",
+        "tx": 1158,
+        "ty": 2050
+      },
+      {
+        "x": 1200,
+        "y": 2310,
+        "r": 50,
+        "to": "ayutthaya",
+        "tx": 1158,
+        "ty": 200
+      }
+    ]
+  },
+  "ayutthaya": {
+    "id": "ayutthaya",
+    "name": "กรุงเก่าอยุธยา",
+    "width": 2400,
+    "height": 2400,
+    "tile_size": 40,
+    "theme": "ayutthaya",
+    "safe": false,
+    "spawn_x": 1158,
+    "spawn_y": 200,
+    "monsters": [
+      "phi_ta_khon",
+      "naga"
+    ],
+    "mob_count": 54,
+    "bosses": [
+      "yak"
+    ],
+    "warps": [
+      {
+        "x": 1200,
+        "y": 90,
+        "r": 50,
+        "to": "floating_market",
+        "tx": 1158,
+        "ty": 2050
+      }
     ]
   }
 }

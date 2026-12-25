@@ -13,37 +13,37 @@
     "id": "fire_strike",
     "name": "Fire Strike",
     "type": "magic",
-    "multiplier": 1.6,
+    "multiplier": 2.4,
     "base_cast_ms": 700,
     "price": 100,
-    "desc": "ไฟ x1.6",
+    "desc": "ไฟ x2.4",
     "sound": "vfx_sound/fire_strike.ogg"
   },
   {
     "id": "water_ball",
     "name": "Water Ball",
     "type": "magic",
-    "multiplier": 1.8,
+    "multiplier": 2.7,
     "base_cast_ms": 1000,
     "price": 120,
-    "desc": "น้ำ x1.8",
+    "desc": "น้ำ x2.7",
     "sound": "vfx_sound/water_ball.ogg"
   },
   {
     "id": "thunder_shock",
     "name": "Thunder Shock",
     "type": "magic",
-    "multiplier": 2.1,
+    "multiplier": 3.15,
     "base_cast_ms": 1200,
     "price": 150,
-    "desc": "สายฟ้า x2.1",
+    "desc": "สายฟ้า x3.15 (ลำแสงเส้นตรง)",
     "sound": "vfx_sound/thunder_shock.ogg"
   },
   {
     "id": "heal",
     "name": "Heal",
     "type": "heal",
-    "multiplier": 2.5,
+    "multiplier": 3.75,
     "base_cast_ms": 800,
     "price": 120,
     "desc": "ฟื้นฟู HP",
@@ -53,10 +53,30 @@
     "id": "area_heal",
     "name": "Area Heal",
     "type": "area_heal",
-    "multiplier": 2.0,
+    "multiplier": 3.0,
     "base_cast_ms": 1300,
     "price": 180,
     "desc": "ฟื้นฟูวงกว้าง",
     "sound": "vfx_sound/area_heal.ogg"
+  },
+  {
+    "id": "croc_tail",
+    "name": "Eclipse",
+    "type": "physical",
+    "multiplier": 2.7,
+    "base_cast_ms": 0,
+    "price": 150,
+    "desc": "กายภาพ x2.7 ฟันรอบตัว",
+    "sound": "vfx_sound/basic_attack.ogg"
+  },
+  {
+    "id": "flying_knee",
+    "name": "Halfmoon Slash",
+    "type": "physical",
+    "multiplier": 3.0,
+    "base_cast_ms": 0,
+    "price": 180,
+    "desc": "กายภาพ x3.0 ฟันกว้างครึ่งวง",
+    "sound": "vfx_sound/basic_attack.ogg"
   }
 ]

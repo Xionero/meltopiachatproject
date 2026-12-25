@@ -341,7 +341,7 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 		}
 		return hits
 	}
-	cds := map[string]float64{"fire_strike": 3.2, "water_ball": 2.4, "thunder_shock": 4.2, "heal": 5.5, "area_heal": 8}
+	cds := map[string]float64{"fire_strike": 3.2, "water_ball": 2.4, "thunder_shock": 4.2, "heal": 5.5, "area_heal": 8, "croc_tail": 3.5, "flying_knee": 3}
 	c.f.cd[skillID] = cds[skillID] * Clamp(100/math.Max(25, float64(st.Cast)), 0.45, 1.2) * 0.9
 	switch sk.Type {
 	case "heal", "area_heal":
@@ -352,11 +352,31 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 			}
 		}
 	default:
-		if sk.ID == "thunder_shock" {
-			if !onScreen(c, tx, ty) {
-				return nil
+		switch sk.ID {
+		case "thunder_shock": // ลำสายฟ้าเส้นตรง ยาว 560 กว้าง 44
+			line := []*Monster{}
+			for _, m := range within(c.state.MapID, px, py, 640) {
+				mx, my := center(m)
+				along := (mx-px)*math.Cos(angle) + (my-py)*math.Sin(angle)
+				side := math.Abs((my-py)*math.Cos(angle) - (mx-px)*math.Sin(angle))
+				if along >= 0 && along <= 560 && side <= 22+float64(m.def.Size)/2 {
+					line = append(line, m)
+				}
 			}
-			add(visible(c, within(c.state.MapID, tx, ty, 92)), st.Magic, sk.Multiplier, 0.25, true)
+			add(visible(c, line), st.Magic, sk.Multiplier, 0.25, true)
+			return hits
+		case "croc_tail": // โจมตีรอบตัว
+			add(within(c.state.MapID, px, py, 130), st.ATK, sk.Multiplier, 0.2, false)
+			return hits
+		case "flying_knee": // Halfmoon Slash: ฟันครึ่งวงด้านหน้า
+			front := []*Monster{}
+			for _, m := range within(c.state.MapID, px, py, 170) {
+				mx, my := center(m)
+				if math.Abs(math.Remainder(math.Atan2(my-py, mx-px)-angle, 2*math.Pi)) <= math.Pi/2 {
+					front = append(front, m)
+				}
+			}
+			add(front, st.ATK, sk.Multiplier, 0.25, false)
 			return hits
 		}
 		sh := Shot{owner: c, a: angle, speed: 520, radius: 16, life: 3, aoe: 50, mult: sk.Multiplier, crit: 0.12, power: st.Magic, magic: true, aim: true}
