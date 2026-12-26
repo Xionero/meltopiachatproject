@@ -66,7 +66,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 
 	usersMu.Lock()
 	defer usersMu.Unlock()
-	if _, exists := users[key]; exists {
+	if _, exists := users[key]; exists || key == gmHandle {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "Handle นี้ถูกสมัครไปแล้ว"})
 		return
 	}

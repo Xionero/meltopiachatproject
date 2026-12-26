@@ -32,6 +32,7 @@ func main() {
 
 	loadAllData()
 	initSheets()
+	initGM()
 	go runGame()
 
 	port := os.Getenv("PORT")
@@ -52,6 +53,7 @@ func main() {
 	http.HandleFunc("/api/equip", withCORS(handleEquip))
 	http.HandleFunc("/api/unlock_skill", withCORS(handleUnlockSkill))
 	http.HandleFunc("/api/equip_skills", withCORS(handleEquipSkills))
+	http.HandleFunc("/api/rename", withCORS(handleRename))
 	http.HandleFunc("/ws", handleWS)
 
 	sigCh := make(chan os.Signal, 1)

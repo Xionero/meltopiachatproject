@@ -55,6 +55,7 @@ type Client struct {
 	f       *Fighter
 
 	lastChat time.Time
+	noSave   bool // GM แก้ข้อมูลแล้ว ห้ามเขียนตำแหน่งเก่าทับ
 }
 
 func (c *Client) sendJSON(v interface{}) error {
@@ -102,7 +103,7 @@ var worldNPCs = []NPCDef{
 		FootY:     414 * 3,
 		Hair:      "high_ponytail",
 		HairColor: "#f5e1a4",
-		Clothes:   "magic_cape",
+		Clothes:   "outfit_mage",
 		Weapon:    "",
 		EyeStyle:  "sparkle",
 		EyeColor:  "#38bdf8",
@@ -323,7 +324,9 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		clientsMu.Lock()
 		delete(clients, key)
 		clientsMu.Unlock()
-		savePosition(last)
+		if !client.noSave {
+			savePosition(last)
+		}
 		gameMu.Unlock()
 
 		sendToMap(last.MapID, client, WSMessage{Type: "leave", Handle: handleCopy})

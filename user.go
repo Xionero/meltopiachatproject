@@ -53,6 +53,7 @@ type User struct {
 	Y               float64  `json:"y"`
 	Dir             string   `json:"dir"`
 	CreatedAt       string   `json:"created_at"`
+	RenamedAt       string   `json:"renamed_at,omitempty"`
 }
 
 func ComputeEffectiveStats(u *User) Stats {
@@ -82,8 +83,33 @@ var oldHair = map[string]string{
 	"gugu_bob": "curly_bob", "fluffy_twin": "twin_tails", "side_ponytail": "high_ponytail",
 }
 
+var oldOutfit = map[string]string{
+	"school_m": "outfit_gakuran",
+	"school_f": "outfit_seifuku",
+	"penguin_hoodie": "outfit_penguin",
+	"cozy_hoodie": "outfit_cozy",
+	"star_idol": "outfit_star_maid",
+	"magic_cape": "outfit_mage",
+	"sakura_uniform": "outfit_sakura",
+	"mint_matcha": "outfit_matcha",
+	"ocean_sailor": "outfit_marine",
+	"royal_knight": "outfit_royal",
+	"frost_witch": "outfit_frost",
+}
+
 func ensureDefaults(u *User) bool {
 	changed := false
+	renamedOutfit := false
+	// แปลง id ชุดเก่าเป็น id ใหม่
+	if id, ok := oldOutfit[u.Equipped.Clothes]; ok {
+		u.Equipped.Clothes, renamedOutfit = id, true
+	}
+	for i, old := range u.Unlocked {
+		if id, ok := oldOutfit[old]; ok {
+			u.Unlocked[i], renamedOutfit = id, true
+		}
+	}
+	changed = changed || renamedOutfit
 	if u.Gold < 0 {
 		u.Gold = 0
 		changed = true
