@@ -26,6 +26,7 @@ type Equipped struct {
 	Weapon    string `json:"weapon"`
 	EyeStyle  string `json:"eye_style"`
 	EyeColor  string `json:"eye_color"`
+	SkinColor string `json:"skin_color"`
 }
 
 func defaultStats() Stats {
@@ -77,56 +78,29 @@ func ComputeEffectiveStats(u *User) Stats {
 	return eff
 }
 
-// id ทรงผมเก่า -> ใหม่
-var oldHair = map[string]string{
-	"male_basic": "crew_cut", "spiky_hero": "spiky_up", "side_part": "side_sweep", "female_basic": "hime_cut",
-	"gugu_bob": "curly_bob", "fluffy_twin": "twin_tails", "side_ponytail": "high_ponytail",
-}
-
-var oldOutfit = map[string]string{
-	"school_m": "outfit_gakuran",
-	"school_f": "outfit_seifuku",
-	"penguin_hoodie": "outfit_penguin",
-	"cozy_hoodie": "outfit_cozy",
-	"star_idol": "outfit_star_maid",
-	"magic_cape": "outfit_mage",
-	"sakura_uniform": "outfit_sakura",
-	"mint_matcha": "outfit_matcha",
-	"ocean_sailor": "outfit_marine",
-	"royal_knight": "outfit_royal",
-	"frost_witch": "outfit_frost",
-}
-
 func ensureDefaults(u *User) bool {
 	changed := false
-	renamedOutfit := false
-	// แปลง id ชุดเก่าเป็น id ใหม่
-	if id, ok := oldOutfit[u.Equipped.Clothes]; ok {
-		u.Equipped.Clothes, renamedOutfit = id, true
-	}
-	for i, old := range u.Unlocked {
-		if id, ok := oldOutfit[old]; ok {
-			u.Unlocked[i], renamedOutfit = id, true
+	// ชุดที่ถูกลบไปแล้ว -> ล้างค่า แล้วให้ด้านล่างใส่ชุดเริ่มต้นแทน
+	if u.Equipped.Clothes != "" {
+		if _, ok := GetItem(u.Equipped.Clothes); !ok {
+			u.Equipped.Clothes, changed = "", true
 		}
 	}
-	changed = changed || renamedOutfit
 	if u.Gold < 0 {
 		u.Gold = 0
 		changed = true
 	}
-	if id, ok := oldHair[u.Equipped.Hair]; ok {
-		u.Equipped.Hair, changed = id, true
-	}
-	for i, old := range u.Unlocked {
-		if id, ok := oldHair[old]; ok {
-			u.Unlocked[i], changed = id, true
+	// ทรงที่ถูกลบไปแล้ว -> ล้างค่า แล้วให้ด้านล่างใส่ทรงเริ่มต้นแทน
+	if u.Equipped.Hair != "" {
+		if _, ok := GetItem(u.Equipped.Hair); !ok {
+			u.Equipped.Hair, changed = "", true
 		}
 	}
 	if u.X != math.Round(u.X) || u.Y != math.Round(u.Y) {
 		u.X, u.Y = math.Round(u.X), math.Round(u.Y)
 		changed = true
 	}
-	if u.Equipped.EyeStyle == "" {
+	if u.Equipped.EyeStyle == "" || !isValidEyeStyle(u.Equipped.EyeStyle) {
 		u.Equipped.EyeStyle = "normal"
 		changed = true
 	}

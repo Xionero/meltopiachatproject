@@ -56,6 +56,8 @@ type Client struct {
 
 	lastChat time.Time
 	noSave   bool // GM แก้ข้อมูลแล้ว ห้ามเขียนตำแหน่งเก่าทับ
+
+	sig string // สถานะดันล่าสุดที่ส่งให้ผู้เล่นคนนี้
 }
 
 func (c *Client) sendJSON(v interface{}) error {
@@ -77,6 +79,7 @@ type WSMessage struct {
 	TX       float64       `json:"tx,omitempty"`
 	TY       float64       `json:"ty,omitempty"`
 	Text     string        `json:"text,omitempty"`
+	Pick     int           `json:"pick,omitempty"`
 }
 
 const returnTownCooldown = 5 * time.Minute
@@ -101,11 +104,11 @@ var worldNPCs = []NPCDef{
 		Badge:     "วาร์ปไปแมพอื่น",
 		X:         442 * 3,
 		FootY:     414 * 3,
-		Hair:      "high_ponytail",
+		Hair:      "ribbon_pony",
 		HairColor: "#f5e1a4",
-		Clothes:   "outfit_mage",
+		Clothes:   "outfit_seifuku",
 		Weapon:    "",
-		EyeStyle:  "sparkle",
+		EyeStyle:  "starry",
 		EyeColor:  "#38bdf8",
 		Warps: []NPCWarpOption{
 			{ID: "online_field", Name: "ทุ่งหญ้า", Cost: 0},
@@ -184,6 +187,11 @@ func savePosition(s PlayerState) {
 	usersMu.Lock()
 	defer usersMu.Unlock()
 	if u, ok := users[strings.ToLower(s.Handle)]; ok {
+		if isDungeon(s.MapID) { // ดันเป็นแมพชั่วคราว บันทึกเป็นเมืองแทน
+			if town, found := GetMap("town"); found {
+				s.MapID, s.X, s.Y = town.ID, town.SpawnX, town.SpawnY
+			}
+		}
 		u.MapID, u.X, u.Y, u.Dir = s.MapID, math.Round(s.X), math.Round(s.Y), s.Dir
 	}
 }
@@ -218,6 +226,13 @@ func announceEnter(c *Client, s PlayerState) {
 
 // ต้องถือ gameMu อยู่ตอนเรียก
 func changeMap(c *Client, w Warp) {
+	send := relocate(c, w)
+	gameMu.Unlock()
+	send()
+}
+
+// ย้ายแมพโดยยังถือ gameMu คืนฟังก์ชันส่งข้อมูลที่ต้องเรียกหลังปลดล็อก
+func relocate(c *Client, w Warp) func() {
 	old := c.state.MapID
 	clientsMu.Lock()
 	c.state.MapID, c.state.X, c.state.Y, c.state.IsMoving = w.To, w.TX, w.TY, false
@@ -228,9 +243,17 @@ func changeMap(c *Client, w Warp) {
 	}
 	s := c.state
 	savePosition(s)
-	gameMu.Unlock()
-	sendToMap(old, c, WSMessage{Type: "leave", Handle: s.Handle})
-	announceEnter(c, s)
+	if !isDungeon(w.To) {
+		c.f.run = nil
+		if m, _ := GetMap(w.To); m.Safe {
+			c.f.MaxHP = 100 + (c.userLevel()-1)*20
+			c.f.HP = c.f.MaxHP
+		}
+	}
+	return func() {
+		sendToMap(old, c, WSMessage{Type: "leave", Handle: s.Handle})
+		announceEnter(c, s)
+	}
 }
 
 const chatMaxRunes = 80
@@ -350,6 +373,14 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		switch msg.Type {
 		case "dash":
 			dash(client)
+		case "dungeon_create", "dungeon_join", "dungeon_leave", "dungeon_begin", "dungeon_exit", "dungeon_pick", "dungeon_next":
+			handleDungeonMsg(client, msg.Type, msg.Pick)
+			queued := flushOutbox()
+			gameMu.Unlock()
+			for _, send := range queued {
+				send()
+			}
+			continue
 		case "npc_warp":
 			var foundNPC *NPCDef
 			var foundOpt *NPCWarpOption

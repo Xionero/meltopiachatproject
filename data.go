@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 type Warp struct {
@@ -32,6 +33,7 @@ type MapData struct {
 	Height    int      `json:"height"`
 	TileSize  int      `json:"tile_size"`
 	Collision []string `json:"collision"`
+	Dungeon   *DungeonInfo `json:"dungeon,omitempty"`
 }
 
 type MonsterDef struct {
@@ -140,7 +142,36 @@ func loadAllData() {
 		dataDir, len(items), len(weapons), len(maps), len(monsters), len(skills))
 }
 
+// แมพดันถูกเพิ่ม/ลบระหว่างเกมรัน จึงต้องล็อก
+var mapsMu sync.RWMutex
+
+func putMap(m *MapData) {
+	mapsMu.Lock()
+	defer mapsMu.Unlock()
+	maps[m.ID] = m
+}
+
+func delMap(id string) {
+	mapsMu.Lock()
+	defer mapsMu.Unlock()
+	delete(maps, id)
+}
+
+func dungeonIDs() []string {
+	mapsMu.RLock()
+	defer mapsMu.RUnlock()
+	out := []string{}
+	for id := range maps {
+		if isDungeon(id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 func GetMap(id string) (*MapData, bool) {
+	mapsMu.RLock()
+	defer mapsMu.RUnlock()
 	m, ok := maps[id]
 	return m, ok
 }

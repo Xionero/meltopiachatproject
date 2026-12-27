@@ -52,7 +52,7 @@ func encodeState(c *Client, u *User) []byte {
 		b = le.AppendUint16(b, u16(m.WX))
 		b = le.AppendUint16(b, u16(m.WY))
 	}
-	st := ComputeEffectiveStats(u)
+	st := c.f.buffed(ComputeEffectiveStats(u))
 	for _, v := range []int{c.f.HP, c.f.MaxHP, u.Level, c.f.taken, st.ATK, st.Magic, st.DEF, st.MDEF, st.Speed, st.Cast} {
 		b = le.AppendUint16(b, u16(float64(v)))
 	}

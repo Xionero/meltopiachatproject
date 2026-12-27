@@ -8,7 +8,7 @@ import (
 
 func isValidEyeStyle(style string) bool {
 	switch style {
-	case "", "normal", "happy", "sparkle", "cool", "cat", "blush", "smirk", "wink", "sleepy", "eyepatch", "star", "determined":
+	case "", "normal", "teary", "excited", "joyful", "calm", "eyepatch", "serene", "smug", "starry", "crimson", "bored", "deadpan":
 		return true
 	}
 	return false
@@ -50,7 +50,7 @@ func handleEquip(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
 		return
 	}
-	if req.Slot != "hair" && req.Slot != "hair_color" && req.Slot != "clothes" && req.Slot != "weapon" && req.Slot != "eye_style" && req.Slot != "eye_color" {
+	if req.Slot != "hair" && req.Slot != "hair_color" && req.Slot != "clothes" && req.Slot != "weapon" && req.Slot != "eye_style" && req.Slot != "eye_color" && req.Slot != "skin_color" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "slot ไม่ถูกต้อง"})
 		return
 	}
@@ -91,6 +91,14 @@ func handleEquip(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u.Equipped.EyeColor = color
+	case "skin_color":
+		color := strings.ToLower(strings.TrimSpace(req.ItemID))
+		if !isValidHairColor(color) {
+			usersMu.Unlock()
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "รูปแบบสีผิวไม่ถูกต้อง"})
+			return
+		}
+		u.Equipped.SkinColor = color
 	case "weapon":
 		if req.ItemID != "" {
 			wp, exists := GetWeapon(req.ItemID)

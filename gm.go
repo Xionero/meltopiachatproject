@@ -171,6 +171,8 @@ func handleGMOptions(w http.ResponseWriter, r *http.Request) {
 		Y    float64 `json:"y"`
 	}
 	list := []mapOpt{}
+	mapsMu.RLock()
+	defer mapsMu.RUnlock()
 	for id, m := range maps {
 		list = append(list, mapOpt{id, id, float64(m.SpawnX), float64(m.SpawnY)})
 	}

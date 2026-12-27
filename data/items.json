@@ -1,151 +1,142 @@
 [
   {
-    "id": "crew_cut",
-    "slot": "hair",
-    "name": "Short Wolf",
-    "price": 0
-  },
-  {
-    "id": "basic_female",
-    "slot": "hair",
-    "name": "Basic Female",
-    "price": 0
-  },
-  {
-    "id": "cute_bob",
-    "slot": "hair",
-    "name": "Soft Cute Bob",
-    "price": 0
-  },
-  {
-    "id": "hime_cut",
-    "slot": "hair",
-    "name": "Hime Cut",
-    "price": 2200,
-    "currency": "gold"
-  },
-  {
-    "id": "curly_bob",
-    "slot": "hair",
-    "name": "Penguin Bob",
-    "price": 2000,
-    "currency": "gold"
-  },
-  {
-    "id": "twin_tails",
-    "slot": "hair",
-    "name": "Fluffy Twintails",
-    "price": 120,
-    "currency": "cash"
-  },
-  {
-    "id": "high_ponytail",
-    "slot": "hair",
-    "name": "High Ponytail",
-    "price": 2500,
-    "currency": "gold"
-  },
-  {
-    "id": "spiky_up",
-    "slot": "hair",
-    "name": "Fluffy Layered",
-    "price": 100,
-    "currency": "cash"
-  },
-  {
-    "id": "side_sweep",
-    "slot": "hair",
-    "name": "Side Sweep",
-    "price": 2200,
-    "currency": "gold"
-  },
-  {
-    "id": "curtain",
-    "slot": "hair",
-    "name": "Curtain",
-    "price": 1800,
-    "currency": "gold"
-  },
-  {
-    "id": "anime_hero",
-    "slot": "hair",
-    "name": "Anime Hero",
-    "price": 140,
-    "currency": "cash"
-  },
-  {
     "id": "outfit_gakuran",
     "slot": "clothes",
-    "name": "School (M)",
+    "name": "School Gakuran (M)",
     "price": 0
   },
   {
     "id": "outfit_seifuku",
     "slot": "clothes",
-    "name": "School (F)",
+    "name": "School Sailor (F)",
     "price": 0
   },
   {
-    "id": "outfit_penguin",
-    "slot": "clothes",
-    "name": "Penguin Onesie",
-    "price": 180,
-    "currency": "cash"
+    "id": "twin_blossom",
+    "slot": "hair",
+    "name": "Blossom Low Twins",
+    "price": 0
   },
   {
-    "id": "outfit_cozy",
+    "id": "night_tousle",
+    "slot": "hair",
+    "name": "Night Tousle",
+    "price": 0
+  },
+  {
+    "id": "hime_blossom",
+    "slot": "hair",
+    "name": "Hime Blossom",
+    "price": 0
+  },
+  {
+    "id": "chestnut_twins",
+    "slot": "hair",
+    "name": "Chestnut Twintails",
+    "price": 0
+  },
+  {
+    "id": "ribbon_pony",
+    "slot": "hair",
+    "name": "Ribbon Ponytail",
+    "price": 0
+  },
+  {
+    "id": "slick_back",
+    "slot": "hair",
+    "name": "Midnight Slick Back",
+    "price": 0
+  },
+  {
+    "id": "wild_mane",
+    "slot": "hair",
+    "name": "Wild Raven Mane",
+    "price": 0
+  },
+  {
+    "id": "blaze_spikes",
+    "slot": "hair",
+    "name": "Blaze Spikes",
+    "price": 0
+  },
+  {
+    "id": "silver_sweep",
+    "slot": "hair",
+    "name": "Silver Sweep",
+    "price": 0
+  },
+  {
+    "id": "rose_sweep",
+    "slot": "hair",
+    "name": "Rose Side Sweep",
+    "price": 0
+  },
+  {
+    "id": "ash_long",
+    "slot": "hair",
+    "name": "Ash Blonde Long",
+    "price": 0
+  },
+  {
+    "id": "raven_parted",
+    "slot": "hair",
+    "name": "Raven Parted Crop",
+    "price": 0
+  },
+  {
+    "id": "outfit_hoodie",
     "slot": "clothes",
-    "name": "Cozy Hoodie",
-    "price": 3500,
+    "name": "Red Hoodie",
+    "price": 2500,
     "currency": "gold"
   },
   {
-    "id": "outfit_star_maid",
+    "id": "outfit_overalls",
     "slot": "clothes",
-    "name": "Star Maid",
-    "price": 150,
-    "currency": "cash"
-  },
-  {
-    "id": "outfit_mage",
-    "slot": "clothes",
-    "name": "Mage Cloak",
-    "price": 160,
-    "currency": "cash"
-  },
-  {
-    "id": "outfit_sakura",
-    "slot": "clothes",
-    "name": "Sakura Ribbon",
-    "price": 4500,
+    "name": "Overalls",
+    "price": 2500,
     "currency": "gold"
   },
   {
-    "id": "outfit_matcha",
+    "id": "outfit_sweater",
     "slot": "clothes",
-    "name": "Mint Matcha",
-    "price": 5500,
+    "name": "Winter Scarf",
+    "price": 3000,
     "currency": "gold"
   },
   {
-    "id": "outfit_marine",
+    "id": "outfit_knight",
     "slot": "clothes",
-    "name": "Ocean Sailor",
-    "price": 6000,
+    "name": "Knight Armor",
+    "price": 8000,
     "currency": "gold"
   },
   {
-    "id": "outfit_royal",
+    "id": "outfit_noble",
     "slot": "clothes",
-    "name": "Royal Gold",
+    "name": "Noble Coat",
     "price": 200,
     "currency": "cash"
   },
   {
-    "id": "outfit_frost",
+    "id": "outfit_ragged",
     "slot": "clothes",
-    "name": "Frost Velvet",
-    "price": 220,
+    "name": "Ragged Clothes",
+    "price": 500,
+    "currency": "gold"
+  },
+  {
+    "id": "outfit_pajama",
+    "slot": "clothes",
+    "name": "Star Pajama",
+    "price": 150,
+    "currency": "cash"
+  },
+  {
+    "id": "outfit_alchemist",
+    "slot": "clothes",
+    "name": "Alchemist Coat",
+    "price": 180,
     "currency": "cash"
   }
 ]

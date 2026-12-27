@@ -39,6 +39,8 @@ type Fighter struct {
 	combo         int
 	lastShot      time.Time
 	lastMove      time.Time
+	run           *Run
+	dead          bool
 }
 
 type Hit struct {
@@ -105,6 +107,7 @@ func userStats(key string) (Stats, int) {
 // ตรวจความเร็วและกำแพง คืน false = ปฏิเสธการเดิน
 func applyMove(c *Client, x, y float64) bool {
 	st, _ := userStats(c.handle)
+	st = c.f.buffed(st)
 	now := time.Now()
 	speed := 220 * Clamp(float64(st.Speed)/100, 0.5, 2.5)
 	c.f.budget = math.Min(250, c.f.budget+now.Sub(c.f.lastMove).Seconds()*speed*1.25)
@@ -222,6 +225,10 @@ func (sh *Shot) step(dt float64, hits *[]Hit) bool {
 	if sh.life <= 0 || !onScreen(sh.owner, sh.x, sh.y) {
 		return false
 	}
+	// กระสุนลอยสูงกว่าเท้าราว 29px จึงเช็กกำแพงที่ระดับพื้น
+	if isDungeon(sh.mapID) && solidAt(sh.mapID, sh.x, sh.y+29) {
+		return false
+	}
 	for _, m := range mobsOn(sh.mapID) {
 		mx, my := center(m)
 		if m.HP <= 0 || sh.done[m.UID] || math.Hypot(mx-sh.x, my-sh.y) > sh.radius+float64(m.def.Size)*0.44 {
@@ -275,7 +282,7 @@ func stepShots(dt float64, list []*Client) map[*Client][]Hit {
 func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client) []Hit {
 	usersMu.RLock()
 	u := users[c.handle]
-	st := ComputeEffectiveStats(u)
+	st := c.f.buffed(ComputeEffectiveStats(u))
 	sk, ok := GetSkill(skillID)
 	ok = ok && (skillID == "basic" || (isSkillUnlocked(u, sk.ID, sk) && (u.EquippedSkills[1] == sk.ID || u.EquippedSkills[2] == sk.ID)))
 	wp, _ := GetWeapon(u.Equipped.Weapon)
@@ -461,6 +468,17 @@ func spawnBoss(mapID, bossID string) {
 	nextUID++
 }
 
+// ต้องล็อก usersMu อยู่ตอนเรียก
+func grantExp(c *Client, u *User, exp int) {
+	u.Exp += exp
+	for u.Exp >= u.Level*50 {
+		u.Exp -= u.Level * 50
+		u.Level++
+		c.f.MaxHP = 100 + (u.Level-1)*20 + c.f.bonusHP()
+		c.f.HP = c.f.MaxHP
+	}
+}
+
 // ลบมอนที่ตายและให้รางวัลคนฆ่า
 func reap(killer *Client) {
 	alive := mobs[:0]
@@ -469,20 +487,18 @@ func reap(killer *Client) {
 			alive = append(alive, m)
 			continue
 		}
-		if m.boss {
+		if isDungeon(m.Map) {
+			// ในดันไม่เกิดใหม่
+		} else if m.boss {
 			respawns = append(respawns, respawn{25.0, m.Map, m.ID})
 		} else {
 			respawns = append(respawns, respawn{3.8 + rand.Float64()*2.2, m.Map, ""})
 		}
 		usersMu.Lock()
 		u := users[killer.handle]
-		u.Exp += m.def.Exp
-		u.Gold += max(8, int(math.Round(float64(m.def.Exp)*0.65)))
-		for u.Exp >= u.Level*50 {
-			u.Exp -= u.Level * 50
-			u.Level++
-			killer.f.MaxHP = 100 + (u.Level-1)*20
-			killer.f.HP = killer.f.MaxHP
+		if !isDungeon(m.Map) { // ในดันได้ EXP และ Gold ตอนจบชั้นเท่านั้น
+			u.Gold += max(8, int(math.Round(float64(m.def.Exp)*0.65)))
+			grantExp(killer, u, m.def.Exp)
 		}
 		usersMu.Unlock()
 	}
@@ -550,12 +566,14 @@ func tick(dt float64, list []*Client) {
 				for _, c := range list {
 					if c.state.MapID == m.Map && c.f.invuln <= 0 && math.Hypot(c.state.X+drawSize/2-m.WX, c.state.Y+drawSize*0.6-m.WY) <= hitR {
 						st, _ := userStats(c.handle)
+						st = c.f.buffed(st)
 						dmg := max(1, m.def.ATK-st.DEF)
 						c.f.HP -= dmg
 						c.f.taken += dmg
 						c.f.invuln = 0.55
 						if c.f.HP <= 0 {
 							c.f.HP = c.f.MaxHP
+							c.f.dead = isDungeon(c.state.MapID)
 						}
 					}
 				}
@@ -613,6 +631,7 @@ func runGame() {
 			tick(0.05, list)
 		}
 		struck := stepShots(0.05, list)
+		tickDungeons(0.05, list)
 		// จำลอง 20 ครั้ง/วินาที แต่ส่งสถานะ 10 ครั้ง/วินาที ฝั่งเกมเกลี่ยการเคลื่อนที่เอง
 		frame++
 		out := make([][]byte, len(list))
@@ -624,7 +643,11 @@ func runGame() {
 				c.f.taken = 0
 			}
 		}
+		queued := flushOutbox()
 		gameMu.Unlock()
+		for _, send := range queued {
+			send()
+		}
 		for i, c := range list {
 			if out[i] != nil {
 				_ = c.sendBinary(out[i])
