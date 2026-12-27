@@ -27,6 +27,7 @@ type Equipped struct {
 	EyeStyle  string `json:"eye_style"`
 	EyeColor  string `json:"eye_color"`
 	SkinColor string `json:"skin_color"`
+	Pet       string `json:"pet"`
 }
 
 func defaultStats() Stats {
@@ -49,6 +50,7 @@ type User struct {
 	UnlockedWeapons []string `json:"unlocked_weapons"`
 	UnlockedSkills  []string `json:"unlocked_skills"`
 	EquippedSkills  []string `json:"equipped_skills"`
+	Pets            []string `json:"pets"`
 	MapID           string   `json:"map_id"`
 	X               float64  `json:"x"`
 	Y               float64  `json:"y"`
@@ -75,6 +77,9 @@ func ComputeEffectiveStats(u *User) Stats {
 	} else {
 		eff.ATK += u.WeaponATK
 	}
+	pet := findPet(u.Equipped.Pet)
+	eff.ATK += (eff.ATK*pet.Atk + 50) / 100
+	eff.Magic += (eff.Magic*pet.Atk + 50) / 100
 	return eff
 }
 

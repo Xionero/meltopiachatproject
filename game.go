@@ -286,10 +286,17 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 	sk, ok := GetSkill(skillID)
 	ok = ok && (skillID == "basic" || (isSkillUnlocked(u, sk.ID, sk) && (u.EquippedSkills[1] == sk.ID || u.EquippedSkills[2] == sk.ID)))
 	wp, _ := GetWeapon(u.Equipped.Weapon)
+	pet := findPet(u.Equipped.Pet)
 	usersMu.RUnlock()
 	if !ok || c.f.cd[skillID] > 0 {
 		return nil
 	}
+	bonus := pet.Skill
+	if skillID == "basic" {
+		bonus = pet.Basic
+	}
+	st.ATK += (st.ATK*bonus + 50) / 100
+	st.Magic += (st.Magic*bonus + 50) / 100
 	px, py := c.state.X+drawSize/2, c.state.Y+drawSize*0.56
 	hits := []Hit{}
 	add := func(list []*Monster, power int, mult, crit float64, magic bool) {
