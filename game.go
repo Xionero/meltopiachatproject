@@ -458,7 +458,12 @@ func spawnBoss(mapID, bossID string) {
 		return
 	}
 	x, y := float64(m.Width)/2-float64(def.Size)/2, float64(m.Height)/2-float64(def.Size)/2
-	for i := 0; i < 40; i++ {
+	tries := 40
+	if m.BossX > 0 && m.BossY > 0 { // แมพที่กำหนดจุดเกิดบอสไว้ ไม่ต้องสุ่ม
+		x, y = m.BossX-float64(def.Size)/2, m.BossY-float64(def.Size)/2
+		tries = 0
+	}
+	for i := 0; i < tries; i++ {
 		tx := 220 + rand.Float64()*float64(m.Width-440)
 		ty := 220 + rand.Float64()*float64(m.Height-440)
 		near := math.Hypot(tx-m.SpawnX, ty-m.SpawnY) < 420
@@ -504,7 +509,7 @@ func reap(killer *Client) {
 		usersMu.Lock()
 		u := users[killer.handle]
 		if !isDungeon(m.Map) { // ในดันได้ EXP และ Gold ตอนจบชั้นเท่านั้น
-			u.Gold += max(8, int(math.Round(float64(m.def.Exp)*0.65)))
+			u.Gold += m.def.Gold
 			grantExp(killer, u, m.def.Exp)
 		}
 		usersMu.Unlock()
@@ -605,6 +610,13 @@ func tick(dt float64, list []*Client) {
 				a := rand.Float64() * 2 * math.Pi
 				m.Timer = 1.4 + rand.Float64()*1.8
 				m.VX, m.VY = math.Cos(a)*speed*0.45, math.Sin(a)*speed*0.45
+			}
+			// บอสที่มีจุดเกิด เดินออกไปไกลให้เดินกลับ
+			if home, _ := GetMap(m.Map); m.boss && home.BossX > 0 {
+				hx, hy := home.BossX-(m.X+s/2), home.BossY-(m.Y+s/2)
+				if d := math.Hypot(hx, hy); d > 300 {
+					m.VX, m.VY = hx/d*speed*0.45, hy/d*speed*0.45
+				}
 			}
 			moveMob(m, dt)
 		}

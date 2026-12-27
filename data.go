@@ -26,6 +26,8 @@ type MapData struct {
 	Monsters  []string `json:"monsters"`
 	MobCount  int      `json:"mob_count"`
 	Bosses    []string `json:"bosses"`
+	BossX     float64  `json:"boss_x,omitempty"` // จุดเกิดบอส (0 = สุ่ม)
+	BossY     float64  `json:"boss_y,omitempty"`
 	Warps     []Warp   `json:"warps"`
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
@@ -46,6 +48,8 @@ type MonsterDef struct {
 	Speed int    `json:"speed"`
 	Size  int    `json:"size"`
 	Exp   int    `json:"exp"`
+	Gold  int    `json:"gold"`
+	Boss  bool   `json:"boss,omitempty"`
 }
 
 type Skill struct {

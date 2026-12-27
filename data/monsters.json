@@ -8,171 +8,191 @@
     "mdef": 1,
     "speed": 68,
     "size": 52,
-    "exp": 16
+    "exp": 16,
+    "gold": 3
   },
   {
     "id": "slime_green",
     "name": "Green Slime",
-    "max_hp": 90,
+    "max_hp": 95,
     "atk": 13,
     "def": 2,
     "mdef": 2,
     "speed": 74,
     "size": 54,
-    "exp": 24
+    "exp": 24,
+    "gold": 4
   },
   {
     "id": "shroom_cube",
     "name": "Red Shroom",
-    "max_hp": 120,
+    "max_hp": 130,
     "atk": 18,
     "def": 4,
     "mdef": 5,
     "speed": 78,
     "size": 58,
-    "exp": 32
+    "exp": 32,
+    "gold": 5
   },
   {
     "id": "slime_lava",
     "name": "Lava Slime",
-    "max_hp": 170,
+    "max_hp": 205,
     "atk": 24,
     "def": 6,
     "mdef": 5,
     "speed": 86,
     "size": 58,
-    "exp": 46
+    "exp": 46,
+    "gold": 7
   },
   {
     "id": "ember_cube",
     "name": "Flame Spirit",
-    "max_hp": 210,
+    "max_hp": 275,
     "atk": 28,
     "def": 7,
     "mdef": 6,
     "speed": 95,
     "size": 62,
-    "exp": 58
+    "exp": 58,
+    "gold": 9
   },
   {
     "id": "frost_cube",
     "name": "Frost Cube",
-    "max_hp": 240,
+    "max_hp": 335,
     "atk": 30,
     "def": 9,
     "mdef": 10,
     "speed": 88,
     "size": 62,
-    "exp": 68
+    "exp": 68,
+    "gold": 11
   },
   {
     "id": "yeti_cube",
     "name": "Snow Bunny",
-    "max_hp": 320,
+    "max_hp": 480,
     "atk": 36,
     "def": 12,
     "mdef": 11,
     "speed": 82,
     "size": 68,
-    "exp": 90
+    "exp": 90,
+    "gold": 13
   },
   {
     "id": "crystal_cube",
     "name": "Crystal Bat",
-    "max_hp": 460,
+    "max_hp": 735,
     "atk": 46,
     "def": 16,
     "mdef": 18,
     "speed": 92,
     "size": 72,
-    "exp": 140
+    "exp": 140,
+    "gold": 15
   },
   {
     "id": "king_slime",
     "name": "King Slime",
-    "max_hp": 2500,
+    "max_hp": 10000,
     "atk": 45,
     "def": 12,
     "mdef": 10,
     "speed": 86,
     "size": 112,
-    "exp": 600
+    "exp": 600,
+    "gold": 1000,
+    "boss": true
   },
   {
     "id": "ice_boss",
     "name": "Frost Titan",
-    "max_hp": 4200,
+    "max_hp": 16800,
     "atk": 56,
     "def": 20,
     "mdef": 22,
     "speed": 90,
     "size": 118,
-    "exp": 1050
+    "exp": 1050,
+    "gold": 2000,
+    "boss": true
   },
   {
     "id": "fire_boss",
     "name": "Inferno Lord",
-    "max_hp": 4500,
+    "max_hp": 18000,
     "atk": 62,
     "def": 18,
     "mdef": 14,
     "speed": 98,
     "size": 118,
-    "exp": 1100
+    "exp": 1100,
+    "gold": 2500,
+    "boss": true
   },
   {
     "id": "krasue",
     "name": "กระสือ",
-    "max_hp": 560,
+    "max_hp": 950,
     "atk": 52,
     "def": 18,
     "mdef": 22,
     "speed": 100,
     "size": 52,
-    "exp": 170
+    "exp": 170,
+    "gold": 17
   },
   {
     "id": "krahang",
     "name": "กระหัง",
-    "max_hp": 680,
+    "max_hp": 1225,
     "atk": 58,
     "def": 24,
     "mdef": 18,
     "speed": 94,
     "size": 56,
-    "exp": 200
+    "exp": 200,
+    "gold": 19
   },
   {
     "id": "phi_ta_khon",
     "name": "ผีตาโขน",
-    "max_hp": 820,
+    "max_hp": 1560,
     "atk": 66,
     "def": 28,
     "mdef": 24,
     "speed": 92,
     "size": 58,
-    "exp": 240
+    "exp": 240,
+    "gold": 22
   },
   {
     "id": "naga",
     "name": "พญานาคน้อย",
-    "max_hp": 980,
+    "max_hp": 1960,
     "atk": 72,
     "def": 30,
     "mdef": 32,
     "speed": 88,
     "size": 60,
-    "exp": 290
+    "exp": 290,
+    "gold": 25
   },
   {
     "id": "yak",
     "name": "ยักษ์ทศกัณฐ์",
-    "max_hp": 7500,
+    "max_hp": 30000,
     "atk": 84,
     "def": 30,
     "mdef": 28,
     "speed": 96,
     "size": 112,
-    "exp": 2000
+    "exp": 2000,
+    "gold": 5000,
+    "boss": true
   }
 ]

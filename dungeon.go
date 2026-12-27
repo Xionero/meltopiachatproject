@@ -19,7 +19,7 @@ const (
 	dgCell       = 600
 	dgPath       = 200 // ความกว้างทางเดิน
 	dgCountdown  = 5.0
-	bossBaseHP   = 450
+	bossBaseHP   = 1800
 )
 
 type DungeonInfo struct {
