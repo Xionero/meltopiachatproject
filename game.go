@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/rand"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -195,6 +196,7 @@ type Shot struct {
 var shots []*Shot
 
 func shoot(sh Shot) {
+	sh.crit += sh.owner.f.bonusCrit()
 	sh.x = sh.owner.state.X + drawSize/2 + math.Cos(sh.a)*40
 	sh.y = sh.owner.state.Y + drawSize*0.56 + math.Sin(sh.a)*40
 	sh.done = map[int]bool{}
@@ -301,7 +303,7 @@ func doAttack(c *Client, skillID string, angle, tx, ty float64, others []*Client
 	hits := []Hit{}
 	add := func(list []*Monster, power int, mult, crit float64, magic bool) {
 		for _, m := range list {
-			hits = append(hits, hurt(m, power, mult, crit, magic))
+			hits = append(hits, hurt(m, power, mult, crit+c.f.bonusCrit(), magic))
 		}
 	}
 	if skillID == "basic" {
@@ -506,6 +508,16 @@ func reap(killer *Client) {
 		} else {
 			respawns = append(respawns, respawn{3.8 + rand.Float64()*2.2, m.Map, ""})
 		}
+		if isDungeon(m.Map) {
+			if m.boss {
+				giveCoins(m.Map, coinPerBoss)
+			} else {
+				giveCoins(m.Map, coinPerMob)
+			}
+			if r := killer.f.run; r != nil && !killer.f.dead {
+				killer.f.heal(r.levels[upSteal] * upStealHP)
+			}
+		}
 		usersMu.Lock()
 		u := users[killer.handle]
 		if !isDungeon(m.Map) { // ในดันได้ EXP และ Gold ตอนจบชั้นเท่านั้น
@@ -522,6 +534,25 @@ func moveMob(m *Monster, dt float64) {
 	s := float64(m.def.Size)
 	if !solidAt(m.Map, nx+s/2, ny+s-10) {
 		m.X, m.Y = nx, ny
+		return
+	}
+	if !strings.HasPrefix(m.Map, "dg_sv_") {
+		return
+	}
+	// ชนกำแพง: ไถลตามแกนที่ยังไปได้ ทิศสำรองยึดตาม UID จะได้ไม่เดินกลับไปกลับมา
+	speed := math.Hypot(m.VX, m.VY)
+	side := speed
+	if m.UID%2 == 0 {
+		side = -speed
+	}
+	if !solidAt(m.Map, nx+s/2, m.Y+s-10) && math.Abs(m.VX) > speed*0.3 {
+		m.X = nx
+	} else if !solidAt(m.Map, m.X+s/2, ny+s-10) && math.Abs(m.VY) > speed*0.3 {
+		m.Y = ny
+	} else if y := m.Y + side*dt; !solidAt(m.Map, m.X+s/2, y+s-10) && math.Abs(m.VX) > math.Abs(m.VY) {
+		m.Y = y
+	} else if x := m.X + side*dt; !solidAt(m.Map, x+s/2, m.Y+s-10) {
+		m.X = x
 	}
 }
 
@@ -556,6 +587,9 @@ func tick(dt float64, list []*Client) {
 		best := 280.0
 		if m.boss {
 			best = 420.0
+		}
+		if strings.HasPrefix(m.Map, "dg_sv_") {
+			best = math.MaxFloat64
 		}
 		s := float64(m.def.Size)
 		for _, c := range list {
@@ -601,6 +635,11 @@ func tick(dt float64, list []*Client) {
 				m.State, m.Timer = "windup", 0.58
 				m.WX, m.WY = target.state.X+drawSize/2, target.state.Y+drawSize*0.6
 			} else if best > 52 {
+				if strings.HasPrefix(m.Map, "dg_sv_") {
+					if ux, uy, ok := svSteer(m.Map, m.X+s/2, m.Y+s-10, target.state.X+drawSize/2, target.state.Y+drawSize-8); ok {
+						dx, dy = ux*best, uy*best
+					}
+				}
 				m.VX, m.VY = dx/best*speed, dy/best*speed
 				moveMob(m, dt)
 			}

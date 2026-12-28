@@ -29,66 +29,126 @@ type DungeonInfo struct {
 	BossHP int     `json:"boss_hp"`
 	ChestX float64 `json:"chest_x"`
 	ChestY float64 `json:"chest_y"`
+
+	Survival bool `json:"survival,omitempty"`
 }
 
-type Card struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Desc   string `json:"desc"`
-	Rarity int    `json:"rarity"` // 0 ธรรมดา, 1 ดี, 2 แรร์
-	value  int
+// ร้านซื้อพลังชั่วคราว: ลำดับต้องตรงกับ shopItems
+const (
+	upDamage = iota
+	upMaxHP
+	upMoveSpeed
+	upDefense
+	upCrit
+	upRegen
+	upSteal
+	upCount
+)
+
+const (
+	upDamagePct = 4    // ดาเมจ +4% ต่อเวล
+	upHP        = 15   // เลือดสูงสุด +15 ต่อเวล
+	upSpeed     = 1    // ความเร็ว +1 ต่อเวล
+	upDEF       = 1    // ป้องกัน +1 ต่อเวล
+	upCritPct   = 2    // โอกาสคริติคอล +2% ต่อเวล
+	upRegenHP   = 1    // ฟื้นเลือด +1 ต่อวินาที ต่อเวล
+	upStealHP   = 2    // ฆ่ามอนได้เลือดคืน +2 ต่อเวล
+	coinPerMob  = 5
+	coinPerBoss = 60
+	shopBreak   = 15.0 // เวลาช้อปหลังเคลียร์บอส
+)
+
+type shopItem struct {
+	name, icon  string
+	max, per    int
+	bonusFormat string
 }
 
-type cardKind struct {
-	id, name, text string
-	values         [3]int // ค่าตามระดับความหายาก
+var shopItems = [upCount]shopItem{
+	{"ดาเมจ", "⚔️", 50, upDamagePct, "+%d%%"},
+	{"เลือด", "❤️", 50, upHP, "+%d"},
+	{"เดินเร็ว", "👟", 50, upSpeed, "+%d"},
+	{"ป้องกัน", "🛡️", 30, upDEF, "+%d"},
+	{"คริติคอล", "🎯", 20, upCritPct, "+%d%%"},
+	{"ฟื้นเลือด", "💚", 20, upRegenHP, "+%d/วิ"},
+	{"ดูดเลือด", "🩸", 20, upStealHP, "+%d/ตัว"},
 }
 
-var cardKinds = []cardKind{
-	{"atk", "ดาบคม", "โจมตีกายภาพ +%d%%", [3]int{10, 20, 35}},
-	{"magic", "ดวงจิตเวท", "พลังเวท +%d%%", [3]int{10, 20, 35}},
-	{"def", "เกราะหิน", "ป้องกัน +%d", [3]int{4, 8, 14}},
-	{"hp", "หัวใจยักษ์", "เลือดสูงสุด +%d", [3]int{20, 40, 70}},
-	{"speed", "รองเท้าลม", "ความเร็ว +%d", [3]int{6, 12, 20}},
-	{"cast", "นาฬิกาทราย", "ร่ายสกิลเร็วขึ้น +%d", [3]int{8, 15, 25}},
-}
+// เวลยิ่งสูงยิ่งแพง
+func upCost(level int) int { return 10 + 4*level }
 
-// 3 ใบไม่ซ้ำชนิด โอกาสแรร์ 10% ในชั้นแรก เพิ่มชั้นละ 3% สูงสุด 25%
-func drawCards(floor int) []Card {
-	rare := min(25, 7+3*floor)
-	out := []Card{}
-	for _, i := range rand.Perm(len(cardKinds))[:3] {
-		k, tier := cardKinds[i], 0
-		if roll := rand.Intn(100); roll < rare {
-			tier = 2
-		} else if roll < rare+30 {
-			tier = 1
-		}
-		out = append(out, Card{ID: k.id, Name: k.name, Desc: fmt.Sprintf(k.text, k.values[tier]), Rarity: tier, value: k.values[tier]})
+func buyUpgrade(c *Client, i int) {
+	r := c.f.run
+	if r == nil || c.f.dead || i < 0 || i >= upCount {
+		return
 	}
-	return out
+	if r.levels[i] >= shopItems[i].max || r.coins < upCost(r.levels[i]) {
+		return
+	}
+	r.coins -= upCost(r.levels[i])
+	r.levels[i]++
+	if i == upMaxHP { // เพิ่มเลือดเท่าที่ซื้อ ไม่ฮีลเต็ม
+		c.f.MaxHP += upHP
+		c.f.HP += upHP
+	}
 }
 
-// สรุปพลังรวมที่สะสมมา สำหรับปุ่มดูโบนัส
-func (r *Run) summary() []string {
-	out := []string{}
-	for _, k := range cardKinds {
-		if v := r.buffs[k.id]; v > 0 {
-			out = append(out, fmt.Sprintf(k.text, v))
+func (f *Fighter) heal(n int) { f.HP = min(f.MaxHP, f.HP+n) }
+
+func (f *Fighter) bonusCrit() float64 {
+	if f.run == nil {
+		return 0
+	}
+	return float64(f.run.levels[upCrit]*upCritPct) / 100
+}
+
+// ฟื้นเลือดทุก 1 วินาที
+func (f *Fighter) regen(dt float64) {
+	r := f.run
+	if r == nil || f.dead {
+		return
+	}
+	if r.regenT += dt; r.regenT >= 1 {
+		r.regenT--
+		f.heal(r.levels[upRegen] * upRegenHP)
+	}
+}
+
+// แจกเหรียญให้ทุกคนที่อยู่ในรอบเดียวกัน
+func giveCoins(mapID string, n int) {
+	for _, c := range allClients() {
+		if c.state.MapID == mapID && c.f.run != nil {
+			c.f.run.coins += n
 		}
 	}
-	return out
+}
+
+// ส่งสถานะร้านเฉพาะตอนที่เปลี่ยน
+func pushShop(c *Client) {
+	r := c.f.run
+	items := []map[string]any{}
+	for i, it := range shopItems {
+		lv := r.levels[i]
+		items = append(items, map[string]any{"name": it.name, "icon": it.icon, "level": lv, "max": it.max,
+			"cost": upCost(lv), "bonus": fmt.Sprintf(it.bonusFormat, lv*it.per)})
+	}
+	msg := map[string]any{"type": "shop_state", "coins": r.coins, "items": items}
+	if sig := fmt.Sprint(msg); sig != r.sig {
+		r.sig = sig
+		tell(c, msg)
+	}
 }
 
 func floorExp(floor int) int { return 300 + 200*(floor-1) }
 
-// พลังที่ได้ในดันรอบนี้ ออกจากดันแล้วหาย
+// พลังที่ซื้อในรอบนี้ ออกจากดันแล้วหาย
 type Run struct {
 	floor  int
-	buffs  map[string]int
-	cards  []Card // การ์ด 3 ใบที่รอเลือก
-	picked bool
-	paid   bool // ได้ EXP ของชั้นนี้แล้ว
+	coins  int
+	levels [upCount]int
+	regenT float64
+	sig    string
+	paid   bool // ได้รางวัลของชั้นนี้แล้ว
 	party  *Party
 }
 
@@ -108,13 +168,12 @@ func (f *Fighter) buffed(st Stats) Stats {
 	if f.run == nil {
 		return st
 	}
-	b := f.run.buffs
-	st.ATK += st.ATK * b["atk"] / 100
-	st.Magic += st.Magic * b["magic"] / 100
-	st.DEF += b["def"]
-	st.MDEF += b["def"]
-	st.Speed += b["speed"]
-	st.Cast += b["cast"]
+	lv := f.run.levels
+	st.ATK += st.ATK * lv[upDamage] * upDamagePct / 100
+	st.Magic += st.Magic * lv[upDamage] * upDamagePct / 100
+	st.Speed += lv[upMoveSpeed] * upSpeed
+	st.DEF += lv[upDefense] * upDEF
+	st.MDEF += lv[upDefense] * upDEF
 	return st
 }
 
@@ -122,7 +181,7 @@ func (f *Fighter) bonusHP() int {
 	if f.run == nil {
 		return 0
 	}
-	return f.run.buffs["hp"]
+	return f.run.levels[upMaxHP] * upHP
 }
 
 func generateDungeon(floor, color, players int) *MapData {
@@ -255,8 +314,7 @@ type Party struct {
 	members      []*Client
 	floor, color int
 	mapID        string
-	pickIn       float64 // นับถอยหลังเลือกการ์ดหลังฆ่าบอส (20 วิ)
-	nextIn       float64 // นับถอยหลังไปชั้นถัดไปเมื่อทุกคนเลือกแล้ว (5 วิ)
+	nextIn       float64 // นับถอยหลังไปชั้นถัดไปหลังฆ่าบอส (เวลาช้อป)
 }
 
 var (
@@ -265,10 +323,8 @@ var (
 )
 
 const (
-	maxParty   = 4
-	lobbyR     = 150.0 // คนในคิวขยับได้ในรัศมีนี้
-	pickCardS  = 20.0  // เวลาเลือกการ์ดหลังเคลียร์บอส
-	allPickedS = 5.0   // ทุกคนเลือกครบแล้ว รออีกกี่วิก่อนไปชั้นถัดไป
+	maxParty = 4
+	lobbyR   = 150.0 // คนในคิวขยับได้ในรัศมีนี้
 )
 
 func floorGold(floor int) int { return 200 + 150*(floor-1) }
@@ -276,11 +332,11 @@ func floorGold(floor int) int { return 200 + 150*(floor-1) }
 // ย้ายทั้งกลุ่มเข้าชั้นใหม่
 func enterFloor(p *Party) {
 	m := generateDungeon(p.floor, p.color, len(p.members))
-	p.mapID, p.pickIn, p.nextIn = m.ID, 0, 0
+	p.mapID, p.nextIn = m.ID, 0
 	for i, c := range p.members {
 		r := c.f.run
 		dx := (float64(i) - float64(len(p.members)-1)/2) * 50 // ไม่ให้ยืนทับกัน
-		r.floor, r.cards, r.picked, r.paid = p.floor, nil, false, false
+		r.floor, r.paid = p.floor, false
 		later(relocate(c, Warp{To: m.ID, TX: m.SpawnX + dx, TY: m.SpawnY}))
 		c.f.MaxHP = 100 + (c.userLevel()-1)*20 + c.f.bonusHP()
 		c.f.HP = c.f.MaxHP
@@ -291,34 +347,13 @@ func enterFloor(p *Party) {
 func startParty(members []*Client) {
 	p := &Party{members: members, floor: 1, color: rand.Intn(4)}
 	for _, c := range members {
-		c.f.run = &Run{party: p, buffs: map[string]int{}}
+		c.f.run = &Run{party: p}
 	}
 	parties = append(parties, p)
 	enterFloor(p)
 }
 
-func pickCard(c *Client, i int) {
-	r := c.f.run
-	if r == nil || r.picked || i < 0 || i >= len(r.cards) {
-		return
-	}
-	r.picked = true
-	r.buffs[r.cards[i].ID] += r.cards[i].value
-	c.f.MaxHP = 100 + (c.userLevel()-1)*20 + c.f.bonusHP()
-	c.f.HP = c.f.MaxHP
-	tell(c, map[string]any{"type": "dungeon_picked", "card": r.cards[i], "totals": r.summary()})
-}
-
-// ไปชั้นถัดไป ใครยังไม่เลือกการ์ดจะได้ใบสุ่ม
 func advance(p *Party) {
-	for _, c := range p.members {
-		if r := c.f.run; !r.picked {
-			if r.cards == nil {
-				r.cards = drawCards(p.floor)
-			}
-			pickCard(c, rand.Intn(len(r.cards)))
-		}
-	}
 	p.floor++
 	enterFloor(p)
 }
@@ -362,11 +397,11 @@ func atGate(c *Client, r float64) bool {
 func handleDungeonMsg(c *Client, kind string, pick int) {
 	switch kind {
 	case "dungeon_create": // pick = จำนวนคน — สร้างล็อบบี้ใหม่ได้แม้มีกลุ่มอื่นอยู่แล้ว
-		if !inLobby(c) && atGate(c, gateR) && pick >= 1 && pick <= maxParty {
+		if !inLobby(c) && findSvLobby(c) == nil && atGate(c, gateR) && pick >= 1 && pick <= maxParty {
 			lobbies = append(lobbies, &Lobby{size: pick, members: []*Client{c}})
 		}
 	case "dungeon_join":
-		if !inLobby(c) && atGate(c, gateR) {
+		if !inLobby(c) && findSvLobby(c) == nil && atGate(c, gateR) {
 			if l := openLobby(); l != nil {
 				l.members = append(l.members, c)
 			}
@@ -381,22 +416,12 @@ func handleDungeonMsg(c *Client, kind string, pick int) {
 		}
 	case "dungeon_exit":
 		leaveDungeon(c, "")
-	case "dungeon_pick":
-		pickCard(c, pick)
+	case "dungeon_buy":
+		buyUpgrade(c, pick)
 	case "dungeon_next":
-		// หัวหน้าเร่งไปชั้นถัดไปได้ถ้าตัวเองเลือกแล้ว — คนที่ยังไม่เลือกจะถูกสุ่มให้
-		r := c.f.run
-		if r == nil || !r.picked || r.party.members[0] != c {
-			return
-		}
-		p := r.party
-		if p.pickIn > 0 || p.nextIn > 0 {
-			// กำลังนับอยู่ — เร่งเหลือ 1 วิ
-			if p.nextIn > 0 {
-				p.nextIn = min(p.nextIn, 1)
-			} else {
-				p.pickIn = min(p.pickIn, 1)
-			}
+		// หัวหน้าเร่งไปชั้นถัดไปได้
+		if r := c.f.run; r != nil && r.party != nil && r.party.members[0] == c && r.party.nextIn > 0 {
+			r.party.nextIn = min(r.party.nextIn, 1)
 		}
 	}
 }
@@ -496,13 +521,13 @@ func tickParty(dt float64, p *Party, list []*Client) {
 		r := c.f.run
 		if c.f.dead {
 			c.f.dead = false
-			leaveDungeon(c, fmt.Sprintf("คุณแพ้ที่ชั้น %d พลังจากการ์ดหายไปแล้ว", p.floor))
+			leaveDungeon(c, fmt.Sprintf("คุณแพ้ที่ชั้น %d พลังที่ซื้อไว้หายไปแล้ว", p.floor))
 			continue
 		}
 		if bossAlive {
 			continue
 		}
-		// ฆ่าบอสแล้ว: ให้รางวัล + เด้งการ์ดให้ทุกคนทันที (ไม่ต้องเดินไปหีบ)
+		// ฆ่าบอสแล้ว: ให้รางวัลทุกคนทันที (ไม่ต้องเดินไปหีบ)
 		if !r.paid {
 			r.paid = true
 			usersMu.Lock()
@@ -510,87 +535,31 @@ func tickParty(dt float64, p *Party, list []*Client) {
 			u.Gold += floorGold(p.floor)
 			grantExp(c, u, floorExp(p.floor))
 			usersMu.Unlock()
+			r.coins += 60 + 30*p.floor
 			tell(c, map[string]any{"type": "dungeon_clear", "floor": p.floor, "exp": floorExp(p.floor), "gold": floorGold(p.floor)})
-		}
-		if r.cards == nil {
-			r.cards = drawCards(p.floor)
-			tell(c, map[string]any{"type": "dungeon_cards", "cards": r.cards, "seconds": int(pickCardS)})
 		}
 	}
 	p.members = slices.DeleteFunc(p.members, func(c *Client) bool { return c.f.run == nil })
-	if len(p.members) == 0 {
+	if len(p.members) == 0 || bossAlive {
 		return
 	}
-	if bossAlive {
+	if p.nextIn == 0 {
+		p.nextIn = shopBreak
+	} else if p.nextIn -= dt; p.nextIn <= 0 {
+		advance(p)
 		return
-	}
-
-	// เริ่มนับเวลาเลือกการ์ดครั้งแรกที่บอสตาย
-	if p.pickIn == 0 && p.nextIn == 0 {
-		allHaveCards := true
-		for _, c := range p.members {
-			if c.f.run.cards == nil {
-				allHaveCards = false
-				break
-			}
-		}
-		if allHaveCards {
-			p.pickIn = pickCardS
-		}
-	}
-
-	allPicked := !slices.ContainsFunc(p.members, func(c *Client) bool { return !c.f.run.picked })
-
-	// ทุกคนเลือกครบ → รอ 5 วิแล้วไปชั้นถัดไป
-	if allPicked && p.pickIn > 0 {
-		p.pickIn = 0
-		p.nextIn = allPickedS
-	}
-
-	if p.pickIn > 0 {
-		p.pickIn -= dt
-		if p.pickIn <= 0 {
-			p.pickIn = 0
-			// หมดเวลา: สุ่มใบจาก 3 ใบที่ขึ้นมาให้คนที่ยังไม่เลือก
-			for _, c := range p.members {
-				r := c.f.run
-				if !r.picked {
-					if r.cards == nil {
-						r.cards = drawCards(p.floor)
-					}
-					pickCard(c, rand.Intn(len(r.cards)))
-				}
-			}
-			advance(p)
-			return
-		}
-	}
-
-	if p.nextIn > 0 {
-		if p.nextIn -= dt; p.nextIn <= 0 {
-			advance(p)
-			return
-		}
-	}
-
-	waiting := []*Client{}
-	for _, c := range p.members {
-		if !c.f.run.picked {
-			waiting = append(waiting, c)
-		}
 	}
 	for _, c := range p.members {
 		pushState(c, map[string]any{
 			"type": "dungeon_party", "members": names(p.members), "leader": p.members[0].state.Handle,
-			"lead": p.members[0] == c, "waiting": names(waiting),
-			"pick_in": int(math.Ceil(max(0, p.pickIn))),
-			"next_in": int(math.Ceil(max(0, p.nextIn))),
+			"lead": p.members[0] == c, "next_in": int(math.Ceil(max(0, p.nextIn))),
 		})
 	}
 }
 
 func tickDungeons(dt float64, list []*Client) {
 	tickLobby(dt, list)
+	tickSurvival(dt, list)
 	used := map[string]bool{}
 	for _, p := range parties {
 		tickParty(dt, p, list)
@@ -599,6 +568,9 @@ func tickDungeons(dt float64, list []*Client) {
 	for _, c := range list {
 		if !isDungeon(c.state.MapID) {
 			c.f.run = nil
+		} else if c.f.run != nil {
+			c.f.regen(dt)
+			pushShop(c)
 		}
 	}
 	// ลบดันที่ไม่มีคนอยู่แล้ว (เช็กจากตำแหน่งล่าสุดของทุกคน)
@@ -625,4 +597,3 @@ func flushOutbox() []func() {
 	outbox = nil
 	return q
 }
-

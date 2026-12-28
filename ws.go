@@ -57,7 +57,8 @@ type Client struct {
 	lastChat time.Time
 	noSave   bool // GM แก้ข้อมูลแล้ว ห้ามเขียนตำแหน่งเก่าทับ
 
-	sig string // สถานะดันล่าสุดที่ส่งให้ผู้เล่นคนนี้
+	sig  string // สถานะดันล่าสุดที่ส่งให้ผู้เล่นคนนี้
+	sig2 string // สถานะ Survivor ล่าสุด
 }
 
 func (c *Client) sendJSON(v interface{}) error {
@@ -373,7 +374,9 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		switch msg.Type {
 		case "dash":
 			dash(client)
-		case "dungeon_create", "dungeon_join", "dungeon_leave", "dungeon_begin", "dungeon_exit", "dungeon_pick", "dungeon_next":
+		case "survival_create", "survival_join", "survival_leave", "survival_begin", "survival_map":
+			handleSurvivalMsg(client, msg.Type, msg.Pick)
+		case "dungeon_create", "dungeon_join", "dungeon_leave", "dungeon_begin", "dungeon_exit", "dungeon_buy", "dungeon_next":
 			handleDungeonMsg(client, msg.Type, msg.Pick)
 			queued := flushOutbox()
 			gameMu.Unlock()
