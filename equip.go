@@ -31,6 +31,24 @@ func isValidHairColor(c string) bool {
 	return true
 }
 
+const runLockMsg = "อยู่ในดัน เปลี่ยนของไม่ได้ ต้องออกจากดันก่อน"
+
+// ผู้เล่นกำลังอยู่ในดันเจียนหรือ Survivor อยู่หรือไม่
+func inRun(key string) bool {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	c := clients[key]
+	return c != nil && isDungeon(c.state.MapID)
+}
+
+func rejectInRun(w http.ResponseWriter, key string) bool {
+	if !inRun(key) {
+		return false
+	}
+	writeJSON(w, http.StatusForbidden, map[string]string{"error": runLockMsg})
+	return true
+}
+
 func handleEquip(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
@@ -48,6 +66,9 @@ func handleEquip(w http.ResponseWriter, r *http.Request) {
 	key, ok := lookupToken(req.Token)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
+		return
+	}
+	if rejectInRun(w, key) {
 		return
 	}
 	if req.Slot != "hair" && req.Slot != "hair_color" && req.Slot != "clothes" && req.Slot != "weapon" && req.Slot != "eye_style" && req.Slot != "eye_color" && req.Slot != "skin_color" {
@@ -166,6 +187,9 @@ func handleEquipSkills(w http.ResponseWriter, r *http.Request) {
 	key, ok := lookupToken(req.Token)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
+		return
+	}
+	if rejectInRun(w, key) {
 		return
 	}
 

@@ -245,6 +245,7 @@ func relocate(c *Client, w Warp) func() {
 	s := c.state
 	savePosition(s)
 	if !isDungeon(w.To) {
+		settleRun(c) // จ่ายรางวัลดัน/Survivor ก่อนล้างรอบ
 		c.f.run = nil
 		if m, _ := GetMap(w.To); m.Safe {
 			c.f.MaxHP = 100 + (c.userLevel()-1)*20
@@ -345,6 +346,7 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		gameMu.Lock()
 		last := client.state
+		settleRun(client) // หลุด/ปิดเกมกลางดันก็ยังได้รางวัล
 		clientsMu.Lock()
 		delete(clients, key)
 		clientsMu.Unlock()

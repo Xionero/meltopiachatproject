@@ -15,7 +15,7 @@ const (
 	svGateX, svGateY = 576.0, 1615.0 // หน้าบ้านหลังคาฟ้าฝั่งซ้ายล่าง
 	svW, svH         = 2000, 1400
 	svMaxMobs        = 70   // จำนวนมอนสูงสุดต่อเวฟ
-	svBreak          = 8.0 // พักระหว่างเวฟ
+	svBreak          = 8.0 // เวลาเตรียมตัวก่อนเวฟแรก
 	svSpawnEvery     = 1.0 // ทยอยเกิดทุกกี่วินาที
 	svSpawnBatch     = 3   // ครั้งละกี่ตัว
 )
@@ -214,7 +214,7 @@ func spawnQueued(s *Survival, dt float64) {
 	}
 }
 
-func svReward(wave int) (exp, gold int) { return 60 + 40*wave, 40 + 25*wave }
+func svReward(wave int) (exp, gold int) { return 6 + 4*wave, 40 + 25*wave } // EXP ลดลง 10 เท่า
 
 func tickSurvivalGate(dt float64, list []*Client) {
 	for i := 0; i < len(svLobbies); i++ {
@@ -292,17 +292,13 @@ func tickSurvivalRun(dt float64, s *Survival, list []*Client) {
 	left := len(mobsOn(s.mapID)) + len(s.queue)
 	switch {
 	case s.fighting && left == 0: // เคลียร์เวฟ
-		s.fighting, s.breakIn = false, svBreak
+		s.fighting, s.breakIn = false, 0 // เวฟต่อไปมาทันที
 		exp, gold := svReward(s.wave)
 		for _, c := range s.members {
-			usersMu.Lock()
-			u := users[c.handle]
-			u.Gold += gold
-			grantExp(c, u, exp)
-			usersMu.Unlock()
+			c.f.run.gold += gold
+			c.f.run.exp += exp
 			c.f.HP = min(c.f.MaxHP, c.f.HP+c.f.MaxHP*35/100)
 			c.f.run.coins += 15 + 5*s.wave
-			tell(c, map[string]any{"type": "survival_clear", "wave": s.wave, "exp": exp, "gold": gold})
 		}
 	case !s.fighting:
 		if s.breakIn -= dt; s.breakIn <= 0 {

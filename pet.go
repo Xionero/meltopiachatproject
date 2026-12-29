@@ -76,6 +76,9 @@ func handlePet(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
 		return
 	}
+	if req.Action == "equip" && rejectInRun(w, key) {
+		return
+	}
 	usersMu.Lock()
 	u := users[key]
 	fail := ""

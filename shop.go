@@ -75,6 +75,9 @@ func handleUnlock(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
 		return
 	}
+	if rejectInRun(w, key) {
+		return
+	}
 	item, exists := GetItem(req.ItemID)
 	if !exists {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ไม่พบไอเทมนี้"})
@@ -118,6 +121,9 @@ func handleUnlockWeapon(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
 		return
 	}
+	if rejectInRun(w, key) {
+		return
+	}
 	wp, exists := GetWeapon(req.WeaponID)
 	if !exists {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ไม่พบอาวุธนี้"})
@@ -159,6 +165,9 @@ func handleUnlockSkill(w http.ResponseWriter, r *http.Request) {
 	key, ok := lookupToken(req.Token)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "เซสชันหมดอายุ กรุณาล็อกอินใหม่"})
+		return
+	}
+	if rejectInRun(w, key) {
 		return
 	}
 	sk, exists := GetSkill(req.SkillID)

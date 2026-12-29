@@ -135,6 +135,12 @@ func handleGMSave(w http.ResponseWriter, r *http.Request) {
 		gmError(w, http.StatusNotFound, "ไม่พบผู้เล่น")
 		return
 	}
+	clientsMu.RLock()
+	c := clients[key]
+	clientsMu.RUnlock()
+	if c != nil {
+		payRun(c, u) // จ่ายรางวัลดันที่ค้างก่อน แล้วค่าที่ GM แก้จึงทับ
+	}
 	var next User
 	raw, _ := json.Marshal(u)
 	if json.Unmarshal(raw, &next) != nil || json.Unmarshal(req.Patch, &next) != nil {

@@ -68,6 +68,11 @@ func main() {
 	}()
 
 	<-sigCh
+	gameMu.Lock() // จ่ายรางวัลดันที่ยังค้างก่อนบันทึก
+	for _, c := range allClients() {
+		settleRun(c)
+	}
+	gameMu.Unlock()
 	syncSheets()
 	log.Println("ปิดเซิร์ฟเวอร์เรียบร้อย")
 }

@@ -139,7 +139,8 @@ func pushShop(c *Client) {
 	}
 }
 
-func floorExp(floor int) int { return 300 + 200*(floor-1) }
+// EXP ต่อชั้น (ลดลง 10 เท่า ไม่ให้คุ้มกว่าแมพธรรมดา)
+func floorExp(floor int) int { return 30 + 20*(floor-1) }
 
 // พลังที่ซื้อในรอบนี้ ออกจากดันแล้วหาย
 type Run struct {
@@ -150,6 +151,30 @@ type Run struct {
 	sig    string
 	paid   bool // ได้รางวัลของชั้นนี้แล้ว
 	party  *Party
+
+	exp, gold int // รางวัลที่สะสมไว้ จ่ายครั้งเดียวตอนออก
+}
+
+// จ่ายรางวัลที่สะสมไว้ (ต้องถือ gameMu และ usersMu) เรียกซ้ำได้ ไม่จ่ายซ้ำ
+func payRun(c *Client, u *User) {
+	r := c.f.run
+	if r == nil || (r.exp == 0 && r.gold == 0) {
+		return
+	}
+	exp, gold := r.exp, r.gold
+	r.exp, r.gold = 0, 0
+	u.Gold += gold
+	grantExp(c, u, exp)
+	tell(c, map[string]any{"type": "run_reward", "exp": exp, "gold": gold})
+}
+
+// เหมือน payRun แต่ล็อก usersMu ให้เอง
+func settleRun(c *Client) {
+	usersMu.Lock()
+	defer usersMu.Unlock()
+	if u := users[c.handle]; u != nil {
+		payRun(c, u)
+	}
 }
 
 var (
@@ -527,16 +552,13 @@ func tickParty(dt float64, p *Party, list []*Client) {
 		if bossAlive {
 			continue
 		}
-		// ฆ่าบอสแล้ว: ให้รางวัลทุกคนทันที (ไม่ต้องเดินไปหีบ)
+		// ฆ่าบอสแล้ว: สะสมรางวัลให้ทุกคน (จ่ายจริงตอนออกจากดัน)
 		if !r.paid {
 			r.paid = true
-			usersMu.Lock()
-			u := users[c.handle]
-			u.Gold += floorGold(p.floor)
-			grantExp(c, u, floorExp(p.floor))
-			usersMu.Unlock()
+			r.gold += floorGold(p.floor)
+			r.exp += floorExp(p.floor)
 			r.coins += 60 + 30*p.floor
-			tell(c, map[string]any{"type": "dungeon_clear", "floor": p.floor, "exp": floorExp(p.floor), "gold": floorGold(p.floor)})
+			tell(c, map[string]any{"type": "dungeon_clear", "floor": p.floor, "exp": r.exp, "gold": r.gold})
 		}
 	}
 	p.members = slices.DeleteFunc(p.members, func(c *Client) bool { return c.f.run == nil })

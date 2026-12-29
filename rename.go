@@ -45,6 +45,9 @@ func renameUser(oldKey, name, pin string) (kicked bool, status int, msg string) 
 		}
 		u.RenamedAt = time.Now().Format(time.RFC3339)
 	}
+	if c != nil {
+		payRun(c, u) // จ่ายรางวัลดันที่ค้างก่อนย้ายชื่อ
+	}
 	kicked = gmKick(oldKey)
 	log.Printf("เปลี่ยนชื่อ %s เป็น %s", u.Handle, name)
 	u.Handle = name
